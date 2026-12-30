@@ -8,10 +8,12 @@ import { DistributionModule } from '../distribution/distribution.module';
 import { AuditsModule } from '../audits/audits.module';
 import { UploadsModule } from '../uploads/uploads.module';
 import { UsersModule } from '../users/users.module';
+import { OperationLogsModule } from '../operation-logs/operation-logs.module';
 import { McpController } from './mcp.controller';
 import { McpSettingsController } from './mcp-settings.controller';
 import { McpAuthService } from './mcp-auth.service';
 import { McpToolsService } from './mcp-tools.service';
+import { McpConfirmService } from './mcp-confirm.service';
 
 @Module({
   imports: [
@@ -24,9 +26,10 @@ import { McpToolsService } from './mcp-tools.service';
     AuditsModule,
     UploadsModule,
     UsersModule,
+    OperationLogsModule,
   ],
   controllers: [McpController, McpSettingsController],
-  providers: [McpAuthService, McpToolsService],
+  providers: [McpAuthService, McpToolsService, McpConfirmService],
   exports: [McpToolsService],
 })
 export class McpModule {}

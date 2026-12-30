@@ -58,7 +58,7 @@ Streamable HTTP 客户端（推荐）：
 MCP_URL=http://localhost:50050/api/v1/mcp MCP_TOKEN=cimcp_xxx npx tsx apps/server/tools/mcp-stdio.ts
 ```
 
-## 工具清单（16 个）
+## 工具清单（18 个）
 
 ### 只读工具
 
@@ -75,6 +75,8 @@ MCP_URL=http://localhost:50050/api/v1/mcp MCP_TOKEN=cimcp_xxx npx tsx apps/serve
 | `list_audits` | `instanceId?` `event?` `page?` `pageSize?` | 客户端审计事件 |
 | `list_uploads` | `instanceId?` `configType?` `page?` `pageSize?` | 客户端 ConfigUpload 记录（元信息） |
 | `get_upload` | `id` | 单条上传的完整解析内容 |
+| `pre_exam_inspection` | `staleHours?` `commandLookback?` | **考前巡检**：离线/失联终端、近 24h 命令失败明细、崩溃审计与处置建议（纯只读） |
+| `list_operation_logs` | `action?` `actor?` `outcome?` `page?` `pageSize?` | 控制面操作审计（谁发起了哪些写操作、待确认/被拒/成功/失败） |
 
 ### 写入工具（需要 admin / teacher）
 
@@ -98,6 +100,41 @@ MCP_URL=http://localhost:50050/api/v1/mcp MCP_TOKEN=cimcp_xxx npx tsx apps/serve
 - `defaultSettings` → ClassIsland 应用设置 JSON；`components` → 组件配置 JSON
 
 调用效果与管理界面「集控文件」页面完全一致：保存后客户端清单里对应数据源的 `Version` 递增，在线客户端立刻收到 `DataUpdated` 并重新拉取。
+
+## 写操作二次确认与操作审计
+
+MCP 的 5 个写工具（`send_notification` / `send_command` / `update_management_file` / `reset_management_file` / `push_management_files`）调用分两步：
+
+1. **第一次调用（不带 `confirmToken`）**：不执行任何操作，返回 `isError: true` 与一段 JSON：
+
+```json
+{
+  "status": "confirmation_required",
+  "tool": "send_command",
+  "message": "写操作尚未执行：确认参数无误后，带上 confirmToken 再调用一次（参数必须一致，令牌 3 分钟内有效）。",
+  "confirmToken": "eyJ2IjoxLCJ0b29sIjoi...signature",
+  "expiresAt": "2026-12-30T04:10:00.000Z"
+}
+```
+
+2. **第二次调用**：把同一个 `confirmToken` 作为参数带上，参数与原调用**完全一致**才会执行。
+
+```json
+{ "target": "group", "ids": [2], "type": "dataUpdated", "confirmToken": "eyJ2IjoxLCJ0b29sIjoi...signature" }
+```
+
+约束：
+
+- 令牌是 `HMAC-SHA256(JWT_SECRET, {tool, actor, argsDigest, exp})`，**绑定工具名 + 调用身份 + 参数摘要 + 3 分钟有效期**；换参数、换身份、换工具、过期、篡改签名都会返回「二次确认失败：…」。
+- 已有的冒烟脚本（`tools/mcp-smoke.ts`）会自动完成这两步，无需手工处理。
+- 身份是 viewer 时直接返回「权限不足」，不签发令牌。
+
+**操作审计**：每一次写操作（包括 `pending` 待确认、`denied` 被拒、`ok` 成功、`failed` 失败）都会写入 `operation_logs` 表（发起者、角色、动作、参数摘要、结果、时间）。查询方式：
+
+- MCP 工具 `list_operation_logs`（可按 `action` / `actor` / `outcome` 过滤）
+- `GET /api/v1/operation-logs`（仅 admin）
+
+> 二次确认与审计是「防手滑 + 可追溯」的护栏，不是人类审批。要让人类把关，请为本服务器配置 viewer 账号给只读 AI，或用人机协同的流程（AI 发起 → 人看审计 → 人带令牌执行）。
 
 ## 返回格式与错误
 

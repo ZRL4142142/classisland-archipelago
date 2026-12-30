@@ -21,6 +21,8 @@ import { DistributionService } from '../distribution/distribution.service';
 import { AuditsService } from '../audits/audits.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { SettingsService } from '../settings/settings.service';
+import { OperationLogsService } from '../operation-logs/operation-logs.service';
+import { McpConfirmService } from './mcp-confirm.service';
 
 /** 调用 MCP 工具的身份（长期 API Key 或用户 JWT） */
 export interface McpIdentity {
@@ -57,6 +59,8 @@ export const MCP_TOOL_NAMES = [
   'list_audits',
   'list_uploads',
   'get_upload',
+  'pre_exam_inspection',
+  'list_operation_logs',
 ] as const;
 
 const WRITE_TOOLS = new Set<string>(['send_notification', 'send_command', 'update_management_file', 'reset_management_file', 'push_management_files']);
@@ -79,6 +83,8 @@ export class McpToolsService {
     private readonly audits: AuditsService,
     private readonly uploads: UploadsService,
     private readonly settings: SettingsService,
+    private readonly confirm: McpConfirmService,
+    private readonly operationLogs: OperationLogsService,
   ) {}
 
   /** 为单次会话构建一个注册好全部工具的 MCP Server */
@@ -98,15 +104,32 @@ export class McpToolsService {
       inputSchema: TShape,
       handler: (args: z.infer<z.ZodObject<TShape>>) => Promise<unknown>,
     ): void => {
+      const isWrite = WRITE_TOOLS.has(name);
+      const schema = isWrite
+        ? {
+            ...inputSchema,
+            confirmToken: z
+              .string()
+              .optional()
+              .describe('二次确认令牌：首次调用（不带 confirmToken）不会执行，只返回 confirmToken；带上它再调用一次才会真正执行'),
+          }
+        : inputSchema;
       server.registerTool(
         name,
         {
           title: name,
-          description,
-          inputSchema: inputSchema as never,
-          annotations: { readOnlyHint: !WRITE_TOOLS.has(name) },
+          description: isWrite ? `${description}【写操作：需二次确认，先不带 confirmToken 调用获取令牌】` : description,
+          inputSchema: schema as never,
+          annotations: { readOnlyHint: !isWrite },
         },
-        (async (args: z.infer<z.ZodObject<TShape>>) => this.run(identity, name, () => handler(args ?? ({} as z.infer<z.ZodObject<TShape>>)))) as never,
+        (async (rawArgs: Record<string, unknown>) => {
+          const { confirmToken, ...args } = (rawArgs ?? {}) as Record<string, unknown>;
+          return this.run(identity, name, {
+            args,
+            confirmToken: typeof confirmToken === 'string' ? confirmToken : undefined,
+            executor: () => handler(args as z.infer<z.ZodObject<TShape>>),
+          });
+        }) as never,
       );
     };
 
@@ -443,6 +466,101 @@ export class McpToolsService {
       },
     );
 
+    /* ---------- 场景化工作流与操作审计 ---------- */
+
+    register(
+      'pre_exam_inspection',
+      '「考前巡检」：一次调用给出整个集控的健康体检——离线/失联终端、近 24h 命令失败或离线明细、近 24h 应用崩溃审计，以及可执行建议。纯只读，不会下发任何命令。',
+      {
+        staleHours: z.number().min(1).max(720).optional().describe('多久没上线算「失联」，默认 24 小时'),
+        commandLookback: z.number().int().min(1).max(50).optional().describe('检查最近多少条命令的投递结果，默认 20'),
+      },
+      async (args) => {
+        const staleHours = args.staleHours ?? 24;
+        const lookback = args.commandLookback ?? 20;
+        const now = Date.now();
+        const since = now - 24 * 3600 * 1000;
+        const staleBefore = now - staleHours * 3600 * 1000;
+
+        const [all, stats, recentCommands, crashAudits] = await Promise.all([
+          this.instances.list({ page: 1, pageSize: 500 }),
+          this.instances.stats(),
+          this.commands.recent(lookback),
+          this.audits.list({ event: 9, page: 1, pageSize: 20 }),
+        ]);
+
+        const offline = all.items
+          .filter((item) => !item.online)
+          .map((item) => ({ id: item.id, name: item.name, cuid: item.cuid, lastSeenAt: item.lastSeenAt, groupName: item.groupName }));
+
+        const stale = all.items
+          .filter((item) => {
+            if (item.online) return false;
+            if (!item.lastSeenAt) return true;
+            return new Date(item.lastSeenAt).getTime() < staleBefore;
+          })
+          .map((item) => ({
+            id: item.id,
+            name: item.name,
+            cuid: item.cuid,
+            lastSeenAt: item.lastSeenAt,
+            daysSinceLastSeen: item.lastSeenAt ? Math.floor((now - new Date(item.lastSeenAt).getTime()) / 86_400_000) : null,
+          }));
+
+        const commandIssues: Array<Record<string, unknown>> = [];
+        for (const command of recentCommands) {
+          if (new Date(command.createdAt).getTime() < since) continue;
+          for (const result of command.results ?? []) {
+            if (result.status === 'delivered') continue;
+            commandIssues.push({
+              commandId: command.id,
+              type: command.type,
+              targetSummary: command.targetSummary,
+              instanceId: result.instanceId,
+              instanceName: result.instanceName,
+              status: result.status,
+              error: result.error ?? null,
+              createdAt: command.createdAt,
+            });
+          }
+        }
+
+        const crashes = crashAudits.items
+          .filter((audit) => new Date(audit.receivedAt).getTime() >= since)
+          .map((audit) => ({ id: audit.id, instanceId: audit.instanceId, instanceName: audit.instanceName, receivedAt: audit.receivedAt }));
+
+        const suggestions: string[] = [];
+        if (offline.length > 0) suggestions.push(`有 ${offline.length} 台终端离线：先安排人工确认电源与网络，必要时用 get_instance 查看其会话与最近在线时间。`);
+        if (stale.length > 0) suggestions.push(`有 ${stale.length} 台终端超过 ${staleHours} 小时未上线：核对教室名单，确认是否需要重新配对或回收设备。`);
+        if (commandIssues.length > 0) suggestions.push(`近 24h 有 ${commandIssues.length} 条命令投递失败或离线：对其中在线终端重发命令（先 list_instances 确认在线）。`);
+        if (crashes.length > 0) suggestions.push(`近 24h 有 ${crashes.length} 台终端上报应用崩溃：用 list_audits 查看详情。`);
+        if (suggestions.length === 0) suggestions.push('未发现异常：全部终端在线，近 24h 没有任何命令投递失败或崩溃上报。');
+
+        return {
+          generatedAt: new Date(now).toISOString(),
+          environment: { staleHours, commandLookback: lookback, windowHours: 24 },
+          totals: { instances: stats, onlineCount: all.items.filter((i) => i.online).length, offlineCount: offline.length },
+          stale,
+          commandIssues,
+          crashes,
+          suggestions,
+        };
+      },
+    );
+
+    register(
+      'list_operation_logs',
+      '查询控制面操作审计：谁（人或 AI）在什么时候发起了哪些写操作，以及结果是待确认 / 被拒 / 成功 / 失败。只读。',
+      {
+        action: z.string().optional().describe('按动作名过滤，如 mcp.send_command'),
+        actor: z.string().optional().describe('按调用者过滤，如 mcp:api-key'),
+        outcome: z.enum(['pending', 'denied', 'ok', 'failed']).optional().describe('按结果过滤'),
+        page: z.number().int().min(1).optional(),
+        pageSize: z.number().int().min(1).max(100).optional(),
+      },
+      async (args) => this.operationLogs.list(args),
+    );
+
     return server;
   }
 
@@ -471,21 +589,110 @@ export class McpToolsService {
     };
   }
 
-  private async run(identity: McpIdentity, name: string, executor: () => Promise<unknown>): Promise<ToolResult> {
-    if (WRITE_TOOLS.has(name) && !WRITE_ROLES.includes(identity.role)) {
-      return {
-        content: [{ type: 'text', text: `权限不足：${identity.name}（${identity.role}）不能执行会修改集控数据的工具 ${name}，需要 admin 或 teacher 角色。` }],
-        isError: true,
-      };
+  private async run(
+    identity: McpIdentity,
+    name: string,
+    request: { args: unknown; confirmToken?: string; executor: () => Promise<unknown> },
+  ): Promise<ToolResult> {
+    const actor = this.createdBy(identity);
+    const isWrite = WRITE_TOOLS.has(name);
+
+    if (isWrite) {
+      /* 1) 权限闸门 */
+      if (!WRITE_ROLES.includes(identity.role)) {
+        await this.operationLogs.record({
+          actor,
+          actorRole: identity.role,
+          action: `mcp.${name}`,
+          outcome: 'denied',
+          message: '角色无权执行写操作',
+          detail: this.previewArgs(request.args),
+        });
+        return this.toolError(`权限不足：${identity.name}（${identity.role}）不能执行会修改集控数据的工具 ${name}，需要 admin 或 teacher 角色。`);
+      }
+
+      const digest = this.confirm.digestArgs(request.args);
+
+      /* 2) 未带令牌：只发令牌，不执行 */
+      if (!request.confirmToken) {
+        const { confirmToken, expiresAt } = this.confirm.issue(name, actor, digest);
+        await this.operationLogs.record({
+          actor,
+          actorRole: identity.role,
+          action: `mcp.${name}`,
+          outcome: 'pending',
+          message: '等待二次确认（未执行）',
+          detail: this.previewArgs(request.args),
+        });
+        return this.toolError(
+          JSON.stringify(
+            {
+              status: 'confirmation_required',
+              tool: name,
+              message: '写操作尚未执行：确认参数无误后，带上 confirmToken 再调用一次（参数必须一致，令牌 3 分钟内有效）。',
+              confirmToken,
+              expiresAt,
+            },
+            null,
+            2,
+          ),
+        );
+      }
+
+      /* 3) 带令牌：校验绑定关系（工具 + 身份 + 参数 + 有效期） */
+      const verdict = this.confirm.verify(request.confirmToken, name, actor, digest);
+      if (!verdict.ok) {
+        await this.operationLogs.record({
+          actor,
+          actorRole: identity.role,
+          action: `mcp.${name}`,
+          outcome: 'denied',
+          message: verdict.reason,
+          detail: this.previewArgs(request.args),
+        });
+        return this.toolError(`二次确认失败：${verdict.reason}`);
+      }
     }
+
     try {
-      const data = await executor();
-      this.logger.log(`MCP 工具 ${name} 调用成功（${this.createdBy(identity)}）`);
+      const data = await request.executor();
+      if (isWrite) {
+        await this.operationLogs.record({
+          actor,
+          actorRole: identity.role,
+          action: `mcp.${name}`,
+          outcome: 'ok',
+          message: '已二次确认并执行',
+          detail: this.previewArgs(request.args),
+        });
+      }
+      this.logger.log(`MCP 工具 ${name} 调用成功（${actor}）`);
       return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      if (isWrite) {
+        await this.operationLogs.record({
+          actor,
+          actorRole: identity.role,
+          action: `mcp.${name}`,
+          outcome: 'failed',
+          message,
+          detail: this.previewArgs(request.args),
+        });
+      }
       this.logger.warn(`MCP 工具 ${name} 调用失败：${message}`);
-      return { content: [{ type: 'text', text: `调用失败：${message}` }], isError: true };
+      return this.toolError(`调用失败：${message}`);
     }
+  }
+
+  private toolError(text: string): ToolResult {
+    return { content: [{ type: 'text', text }], isError: true };
+  }
+
+  /** 审计留痕的参数摘要：过长则截断，避免把整份课表写进审计表 */
+  private previewArgs(args: unknown): unknown {
+    const json = JSON.stringify(args ?? {});
+    if (json.length <= 1200) return args ?? {};
+    return { truncated: true, bytes: json.length, preview: json.slice(0, 1200) };
   }
 }

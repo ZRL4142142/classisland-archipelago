@@ -14,7 +14,8 @@
     "build": "npm run build -w @archipelago/shared && npm run build -w @archipelago/server && npm run build -w @archipelago/web",
     "start": "npm run start -w @archipelago/server",
     "sim": "npm run sim -w @archipelago/server",
-    "typecheck": "npm run typecheck -w @archipelago/server && npm run typecheck -w @archipelago/web"
+    "typecheck": "npm run typecheck -w @archipelago/server && npm run typecheck -w @archipelago/web",
+    "test": "npm run test -w @archipelago/server"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

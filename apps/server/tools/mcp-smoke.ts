@@ -59,15 +59,24 @@ async function connect(token: string): Promise<Client> {
 }
 
 async function callJson(client: Client, name: string, args: Record<string, unknown> = {}): Promise<{ text: string; isError: boolean; data: any }> {
-  const result: any = await client.callTool({ name, arguments: args });
-  const text = (result.content ?? []).filter((item: any) => item.type === 'text').map((item: any) => item.text).join('\n');
-  let data: any = null;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    data = null;
+  const invoke = async (payload: Record<string, unknown>) => {
+    const result: any = await client.callTool({ name, arguments: payload });
+    const text = (result.content ?? []).filter((item: any) => item.type === 'text').map((item: any) => item.text).join('\n');
+    let data: any = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+    return { text, isError: Boolean(result.isError), data };
+  };
+
+  const first = await invoke(args);
+  // 写操作需要二次确认：首次调用只返回 confirmToken（未执行），这里自动带上令牌重试一次
+  if (first.data?.status === 'confirmation_required' && typeof first.data.confirmToken === 'string') {
+    return invoke({ ...args, confirmToken: first.data.confirmToken });
   }
-  return { text, isError: Boolean(result.isError), data };
+  return first;
 }
 
 async function main(): Promise<void> {

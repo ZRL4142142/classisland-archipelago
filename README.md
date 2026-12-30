@@ -2,6 +2,8 @@
 
 > ClassIsland 集控平台 —— 让全校每一块教室大屏，都听你指挥
 
+[![CI](https://github.com/ZRL4142142/classisland-archipelago/actions/workflows/ci.yml/badge.svg)](https://github.com/ZRL4142142/classisland-archipelago/actions/workflows/ci.yml)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/GitHub-ZRL4142142%2Fclassisland--archipelago-181717?logo=github)](https://github.com/ZRL4142142/classisland-archipelago)
 
@@ -17,13 +19,13 @@
 | --- | --- | --- |
 | **① 官方 proto，原样入库** | `apps/server/src/proto/Protobuf/**` 是 ClassIsland 官方 proto 的逐文件拷贝（30 个文件）；`Handshake` / `ClientRegister` / `ClientCommandDeliver` / `ConfigUpload` / `Audit` 五个 gRPC service 按官方定义实现，协议名 `Cyrene_MSP`、版本 `2.0.0.0` 固化在共享常量里；清单模板 `{host}/api/v1/client/{cuid}/<path>` 与官方一致 | 协议与数据格式跟着客户端源码走，可读、可改、可自行适配新版本；不用等排期，也不被私有协议锁死 |
 | **② 客户端模拟器，端到端可验证** | `apps/server/tools/sim-client.ts` 复刻真实客户端全流程：注册 → 拉清单与 7 个数据文件 → PGP 握手（服务端公钥加密挑战令牌）→ 命令双向流（Ping/Pong、通知、DataUpdated、GetClientConfig）→ ConfigUpload 回传 → Audit 上报；一条 `npx tsx tools/sim-client.ts` 跑通全链路 | 不用等教室终端到场：协议行为、版本递增、投递结果都能在本机或 CI 复现，不依赖真实终端现场排障 |
-| **③ 内置 MCP 服务器，AI 可直接管理集控** | `POST /api/v1/mcp`（Streamable HTTP + stdio 桥接），16 个工具：查终端、发通知/命令、读取并覆盖每台实例的 7 个集控文件、还原与推送、查审计与上传；「设置 → MCP 接入」直接给出可粘贴的客户端配置；`npx tsx tools/mcp-smoke.ts --with-stdio` 一键自测 | 把集控平台变成 AI 可调用的工具集，MCode / Claude Desktop / Cursor 等 AI 客户端接入即用；传统集控以人工控制台为主，没有这类开放接口 |
+| **③ 内置 MCP 服务器，AI 可直接管理集控** | `POST /api/v1/mcp`（Streamable HTTP + stdio 桥接），18 个工具：查终端、发通知/命令（写操作需二次确认）、读取并覆盖每台实例的 7 个集控文件、还原与推送、查审计与上传、**考前巡检**、控制面操作审计；「设置 → MCP 接入」直接给出可粘贴的客户端配置；`npx tsx tools/mcp-smoke.ts --with-stdio` 一键自测 | 把集控平台变成 AI 可调用的工具集，MCode / Claude Desktop / Cursor 等 AI 客户端接入即用；传统集控以人工控制台为主，没有这类开放接口 |
 
 > 上表列出的是 Archipelago 仓库内可验证的事实及其带来的定位差异。
 
 ## 能力一览
 
-- **MCP 服务器（面向 AI）**：内置 Model Context Protocol 服务器（Streamable HTTP + stdio 桥接），16 个工具，AI 客户端可直接查询终端、下发通知/命令、读写每台实例的集控文件（详见 [docs/MCP.md](docs/MCP.md)）
+- **MCP 服务器（面向 AI）**：内置 Model Context Protocol 服务器（Streamable HTTP + stdio 桥接），18 个工具，AI 客户端可直接查询终端、下发通知/命令、读写每台实例的集控文件；**写操作走二次确认令牌 + 全量操作审计**，另有 `pre_exam_inspection` 考前巡检工作流（详见 [docs/MCP.md](docs/MCP.md)）
 - **客户端模拟器**：复刻真实客户端的注册 → 拉取清单/文件 → PGP 握手 → 命令流 → 上传 → 审计全流程（[apps/server/tools/sim-client.ts](apps/server/tools/sim-client.ts)）
 - **官方 proto 原样入库**：`apps/server/src/proto/Protobuf/**`，30 个文件逐文件拷贝，见上方护城河 ①
 - **实例管理**：预登记、分组、在线状态、会话、MAC 校验、生效对象一览
@@ -34,6 +36,17 @@
 - **审计与上传**：客户端上报的审计事件、ConfigUpload 回传的配置（解析并归档）
 - **用户与权限**：admin / teacher / viewer，JWT 登录
 - **实时刷新**：SSE 推送实例上下线、命令、审计、上传、版本变化
+
+## 可信基建：能验证、能追溯、能拦得住
+
+| 项 | 现状 |
+| --- | --- |
+| **CI** | `.github/workflows/ci.yml`：`npm ci` → 构建 shared → `typecheck` → `build` → 单元测试，每次 push / PR 自动跑 |
+| **测试** | `npm test`（Vitest）：二次确认令牌（签发/参数绑定/身份绑定/过期/篡改）、环境变量校验（端口、布尔值、生产环境默认密钥拦截） |
+| **环境变量校验** | 启动即校验（`zod`），`NODE_ENV=production` 下拒绝默认 `JWT_SECRET` 与默认管理员密码，避免带病上线 |
+| **写操作二次确认** | MCP 所有写工具必须先拿 `confirmToken`（HMAC 绑定工具 + 身份 + 参数 + 3 分钟）再调用才执行；身份或参数被改动令牌立即失效 |
+| **全量操作审计** | `operation_logs` 表记录每一次写操作的发起者、角色、动作、参数摘要与结果（待确认 / 被拒 / 成功 / 失败）；`GET /api/v1/operation-logs`（仅管理员）或 MCP `list_operation_logs` 可查 |
+
 
 ## 技术栈
 
@@ -130,9 +143,13 @@ npx tsx tools/sim-client.ts --client-id sim-101 --duration 120
 - 端点：`POST http://<host>:50050/api/v1/mcp`，Streamable HTTP、无状态（每次请求独立建连，仅接受 POST）
 - 认证：`Authorization: Bearer <MCP 访问令牌>`（设置页可查看/复制/重新生成，等效管理员）或登录 JWT（按角色限制写操作）
 - 只支持 stdio 的客户端可用仓库内桥接：`apps/server/tools/mcp-stdio.ts`
-- 「设置 → MCP 接入」卡片会直接给出端点、令牌、16 个工具与可粘贴的客户端配置 JSON
+- 「设置 → MCP 接入」卡片会直接给出端点、令牌、工具清单与可粘贴的客户端配置 JSON
 
-16 个工具：`get_console_overview`、`list_instances`、`get_instance`、`list_groups`、`get_management_files`、`list_profiles`、`list_distribution_sets`、`list_commands`、`list_audits`、`list_uploads`、`get_upload`（只读）；`send_notification`、`send_command`、`update_management_file`、`reset_management_file`、`push_management_files`（写，需要 admin/teacher）。
+18 个工具：`get_console_overview`、`list_instances`、`get_instance`、`list_groups`、`get_management_files`、`list_profiles`、`list_distribution_sets`、`list_commands`、`list_audits`、`list_uploads`、`get_upload`、`pre_exam_inspection`、`list_operation_logs`（只读）；`send_notification`、`send_command`、`update_management_file`、`reset_management_file`、`push_management_files`（写，需要 admin/teacher，且必须二次确认）。
+
+**写操作二次确认**：不带 `confirmToken` 的首次调用只返回令牌、不执行；令牌 HMAC 绑定「工具 + 调用身份 + 参数摘要 + 3 分钟有效期」，带令牌且参数一致才会真正执行。每一次写操作（待确认 / 被拒 / 成功 / 失败）都会写入 `operation_logs`，可用 `list_operation_logs` 或 `GET /api/v1/operation-logs`（仅管理员）查询。
+
+**考前巡检**：`pre_exam_inspection` 一次调用汇总离线/失联终端、近 24h 命令失败明细、崩溃审计与处置建议，纯只读。
 
 `update_management_file` 就是「UI 化修改集控文件」的 AI 版本：AI 覆盖某台实例的 `policy` / `credentials` / `subjects` / `timelayouts` / `classplans` / `defaultSettings` / `components` 文件后，版本自动 +1、在线客户端立刻收到 `DataUpdated`；`reset_management_file` 还原为平台生成。
 
@@ -151,6 +168,7 @@ npx tsx tools/sim-client.ts --client-id sim-101 --duration 120
 
 | 验证项 | 结果 |
 | --- | --- |
+| `npm test`（Vitest 单元测试：二次确认令牌 / 环境校验） | 11 项通过 |
 | `npm run typecheck`（前后端） | 通过 |
 | `npm run build`（shared / server / web） | 通过 |
 | 全部 REST 接口冒烟（登录、实例、分组、档案 CRUD 与导入、分发 CRUD 与版本递增、命令、审计、上传、用户、设置、模板） | 通过 |
