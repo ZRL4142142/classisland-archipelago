@@ -5,12 +5,27 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/GitHub-ZRL4142142%2Fclassisland--archipelago-181717?logo=github)](https://github.com/ZRL4142142/classisland-archipelago)
 
-**Archipelago（群岛集控）** 的名字取自「群岛」：每台 ClassIsland 终端是一座岛，集控平台把这些岛连成一片，统一课表、策略、通知与配置。
+**Archipelago（群岛集控）**：每台 ClassIsland 终端是一座「岛」，集控平台把这些岛连成一片，统一课表、策略、通知与配置。
 
-面向 ClassIsland 课堂多媒体屏的**功能齐全的集控平台**：后端用 NestJS 实现 Cyrene MSP 2.0.0.0 协议（gRPC + HTTP 清单分发），前端用 React + Vite + Tailwind CSS 手写 **Material 3 Expressive** 界面，数据存 MySQL 8。
+> 面向 ClassIsland 课堂多媒体屏的**功能齐全的开源集控平台**：NestJS 实现 Cyrene MSP 2.0.0.0 协议（gRPC + HTTP 清单分发），React + Vite + Tailwind CSS 手写 **Material 3 Expressive** 界面，MySQL 8 存储，MIT 开源。
 
-已实现能力：
+## 三个护城河：为什么不是「又一个集控平台」
 
+> 传统集控卖的是「开箱即用的封闭系统」；Archipelago 把**可验证、可编程、可被 AI 操作**做成开源底座。下面三点都是本仓库里真实存在、可当场复现的能力，不是路线图。
+
+| 护城河 | Archipelago 的做法（可当场验证） | 带来的差异 |
+| --- | --- | --- |
+| **① 官方 proto，原样入库** | `apps/server/src/proto/Protobuf/**` 是 ClassIsland 官方 proto 的逐文件拷贝（30 个文件）；`Handshake` / `ClientRegister` / `ClientCommandDeliver` / `ConfigUpload` / `Audit` 五个 gRPC service 按官方定义实现，协议名 `Cyrene_MSP`、版本 `2.0.0.0` 固化在共享常量里；清单模板 `{host}/api/v1/client/{cuid}/<path>` 与官方一致 | 协议与数据格式跟着客户端源码走，可读、可改、可自行适配新版本；不用等排期，也不被私有协议锁死 |
+| **② 客户端模拟器，端到端可验证** | `apps/server/tools/sim-client.ts` 复刻真实客户端全流程：注册 → 拉清单与 7 个数据文件 → PGP 握手（服务端公钥加密挑战令牌）→ 命令双向流（Ping/Pong、通知、DataUpdated、GetClientConfig）→ ConfigUpload 回传 → Audit 上报；一条 `npx tsx tools/sim-client.ts` 跑通全链路 | 不用等教室终端到场：协议行为、版本递增、投递结果都能在本机或 CI 复现，不依赖真实终端现场排障 |
+| **③ 内置 MCP 服务器，AI 可直接管理集控** | `POST /api/v1/mcp`（Streamable HTTP + stdio 桥接），16 个工具：查终端、发通知/命令、读取并覆盖每台实例的 7 个集控文件、还原与推送、查审计与上传；「设置 → MCP 接入」直接给出可粘贴的客户端配置；`npx tsx tools/mcp-smoke.ts --with-stdio` 一键自测 | 把集控平台变成 AI 可调用的工具集，MCode / Claude Desktop / Cursor 等 AI 客户端接入即用；传统集控以人工控制台为主，没有这类开放接口 |
+
+> 上表列出的是 Archipelago 仓库内可验证的事实及其带来的定位差异。
+
+## 能力一览
+
+- **MCP 服务器（面向 AI）**：内置 Model Context Protocol 服务器（Streamable HTTP + stdio 桥接），16 个工具，AI 客户端可直接查询终端、下发通知/命令、读写每台实例的集控文件（详见 [docs/MCP.md](docs/MCP.md)）
+- **客户端模拟器**：复刻真实客户端的注册 → 拉取清单/文件 → PGP 握手 → 命令流 → 上传 → 审计全流程（[apps/server/tools/sim-client.ts](apps/server/tools/sim-client.ts)）
+- **官方 proto 原样入库**：`apps/server/src/proto/Protobuf/**`，30 个文件逐文件拷贝，见上方护城河 ①
 - **实例管理**：预登记、分组、在线状态、会话、MAC 校验、生效对象一览
 - **档案对象**：科目 / 时间表 / 课表 的增删改查，支持分发范围（全部 / 分组 / 实例），支持 ClassIsland 档案 JSON 导入导出
 - **分发配置**：限制策略、凭据、默认设置、组件设置，按 实例 › 分组 › 全局 优先级解析并自动递增版本
@@ -19,8 +34,6 @@
 - **审计与上传**：客户端上报的审计事件、ConfigUpload 回传的配置（解析并归档）
 - **用户与权限**：admin / teacher / viewer，JWT 登录
 - **实时刷新**：SSE 推送实例上下线、命令、审计、上传、版本变化
-- **客户端模拟器**：复刻真实客户端的注册 → 拉取清单/文件 → PGP 握手 → 命令流 → 上传 → 审计全流程
-- **MCP 服务器（面向 AI）**：内置 Model Context Protocol 服务器（Streamable HTTP + stdio 桥接），AI 客户端可直接查询终端、下发通知/命令、读写每台实例的集控文件
 
 ## 技术栈
 
