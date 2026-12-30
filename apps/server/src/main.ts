@@ -1,0 +1,67 @@
+import 'reflect-metadata';
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import * as express from 'express';
+import * as fs from 'fs';
+import * as path from 'path';
+import { AppModule } from './app.module';
+import { AppConfigService } from './config/app-config.service';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+
+async function bootstrap(): Promise<void> {
+  const logger = new Logger('Bootstrap');
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: ['log', 'error', 'warn'],
+  });
+  const config = app.get(AppConfigService);
+
+  // 集控文件的 JSON 与 MCP 请求体可能超过默认的 100kb 限制
+  app.useBodyParser('json', { limit: '5mb' });
+  app.useBodyParser('urlencoded', { limit: '5mb', extended: true });
+
+  app.setGlobalPrefix('api/v1');
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
+  app.useGlobalFilters(new AllExceptionsFilter());
+  app.enableCors({
+    origin: config.corsOrigins === '*' ? true : config.corsOrigins.split(',').map((o) => o.trim()),
+    credentials: true,
+  });
+
+  await app.init();
+
+  // 托管前端构建产物（apps/web/dist），并为 SPA 路由回退到 index.html
+  const webDist = [
+    path.resolve(__dirname, '../../web/dist'),
+    path.resolve(__dirname, '../../../apps/web/dist'),
+    path.resolve(process.cwd(), 'apps/web/dist'),
+    path.resolve(process.cwd(), '../web/dist'),
+  ].find((candidate) => fs.existsSync(path.join(candidate, 'index.html')));
+
+  if (webDist) {
+    const expressApp = app.getHttpAdapter().getInstance();
+    expressApp.use(express.static(webDist, { index: false }));
+    expressApp.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+      res.sendFile(path.join(webDist, 'index.html'));
+    });
+    logger.log(`已托管前端构建产物：${webDist}`);
+  } else {
+    logger.warn('未找到前端构建产物（apps/web/dist），仅提供 API 与 gRPC 服务');
+  }
+
+  await app.listen(config.httpPort, '0.0.0.0');
+  logger.log(`HTTP 服务已启动：http://0.0.0.0:${config.httpPort}（API 前缀 /api/v1）`);
+}
+
+bootstrap().catch((error) => {
+  // eslint-disable-next-line no-console
+  console.error('启动失败：', error);
+  process.exit(1);
+});

@@ -1,0 +1,157 @@
+# ClassIsland 集控平台
+
+面向 ClassIsland 课堂多媒体屏的**功能齐全的集控平台**：后端用 NestJS 实现 Cyrene MSP 2.0.0.0 协议（gRPC + HTTP 清单分发），前端用 React + Vite + Tailwind CSS 手写 **Material 3 Expressive** 界面，数据存 MySQL 8。
+
+已实现能力：
+
+- **实例管理**：预登记、分组、在线状态、会话、MAC 校验、生效对象一览
+- **档案对象**：科目 / 时间表 / 课表 的增删改查，支持分发范围（全部 / 分组 / 实例），支持 ClassIsland 档案 JSON 导入导出
+- **分发配置**：限制策略、凭据、默认设置、组件设置，按 实例 › 分组 › 全局 优先级解析并自动递增版本
+- **集控文件配置（UI 化修改客户端拉取的文件）**：直接编辑清单模板与每实例的 7 个数据文件（策略/凭据用表单，其余用 JSON 编辑器），可覆盖为实例专属文件、还原、下载，并一键推送更新
+- **命令下发**：通知、重启、数据更新、获取客户端配置，记录每个实例的投递结果（送达 / 离线 / 失败）
+- **审计与上传**：客户端上报的审计事件、ConfigUpload 回传的配置（解析并归档）
+- **用户与权限**：admin / teacher / viewer，JWT 登录
+- **实时刷新**：SSE 推送实例上下线、命令、审计、上传、版本变化
+- **客户端模拟器**：复刻真实客户端的注册 → 拉取清单/文件 → PGP 握手 → 命令流 → 上传 → 审计全流程
+- **MCP 服务器（面向 AI）**：内置 Model Context Protocol 服务器（Streamable HTTP + stdio 桥接），AI 客户端可直接查询终端、下发通知/命令、读写每台实例的集控文件
+
+## 技术栈
+
+| 层 | 选型 |
+| --- | --- |
+| 后端 | NestJS 12、TypeORM 0.3、MySQL 8（mysql2）、@grpc/grpc-js + @grpc/proto-loader、openpgp 6、@modelcontextprotocol/sdk 1.x |
+| 前端 | React 19、Vite 8、React Router、TanStack Query、Tailwind CSS 4、@material/material-color-utilities |
+| 共享 | `packages/shared`：协议常量、ClassIsland 档案/清单类型、管理后台 DTO、SSE 事件类型 |
+| 设计 | Material 3 Expressive：动态配色（light/dark）、大圆角形状、Expressive 排版尺度与运动曲线 |
+
+## 目录结构
+
+```
+classisland-console/
+├── apps/
+│   ├── server/                 NestJS 服务（HTTP 50050 / gRPC 50051）
+│   │   ├── src/modules/        grpc、session、push、versions、resolution、settings、auth、users、
+│   │   │                       instances、profiles、distribution、commands、audits、uploads、
+│   │   │                       dashboard、events、management-files
+│   │   ├── src/proto/          ClassIsland 官方 proto（30 个文件，原样引入）
+│   │   ├── src/database/       实体与种子数据（SEED_DEMO）
+│   │   └── tools/sim-client.ts 客户端模拟器
+│   └── web/                    React + Vite 前端（构建产物由后端托管）
+├── packages/shared/            前后端共享类型与协议常量
+├── docs/API.md                 REST 契约
+├── docs/DESIGN.md              视觉与交互规范
+├── scripts/                    截图与端到端验证脚本
+└── screenshots/                界面截图（本仓库验证产物）
+```
+
+## 快速开始
+
+前置：Node.js ≥ 22、MySQL 8（MariaDB 10.11 亦兼容）。
+
+```bash
+# 1. 安装依赖（monorepo，npm workspaces）
+npm install
+
+# 2. 准备数据库（示例）
+mysql -uroot -p -e "CREATE DATABASE classisland_console CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+# 3. 配置环境变量
+cp apps/server/.env.example apps/server/.env
+#   至少修改：DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME
+#   可选：JWT_SECRET、PUBLIC_HTTP_URL、PUBLIC_GRPC_URL、SEED_DEMO=true（写入演示数据）
+
+# 4. 构建并启动（构建后由后端直接托管前端）
+npm run build
+npm start
+#   打开 http://localhost:50050 ，默认账号 admin / admin12345（可用 ADMIN_USERNAME / ADMIN_PASSWORD 修改）
+```
+
+开发模式（后端 watch + Vite 热更新，前端 5173 代理 /api 到 50050）：
+
+```bash
+npm run dev
+```
+
+> 前端不使用 Mock 模式，始终对接真实后端。需要演示数据时设置 `SEED_DEMO=true` 后重启即可（已有实例时会跳过）。
+
+## 客户端接入
+
+1. 在「设置 → 客户端接入预设」填写客户端的 ClassIdentity（可留空使用占位符），复制或下载生成的预配置 JSON，填入 ClassIsland 的集控设置。
+2. 把同页展示的 `ServerKey.asc`（服务端 PGP 公钥）交给客户端用于握手。
+3. 客户端地址：
+   - 清单：`{Host}/api/v1/client/{cuid}/manifest`
+   - 数据文件：`{Host}/api/v1/client/{cuid}/<path>`（path 由「集控文件」页的清单模板决定）
+   - gRPC：`50051`，协议 `Cyrene_MSP` / 版本 `2.0.0.0`
+4. 未安装真实客户端时，可用模拟器验证：
+
+```bash
+cd apps/server
+npx tsx tools/sim-client.ts --client-id sim-101 --duration 120
+# 已有实例：npx tsx tools/sim-client.ts --cuid <cuid> --client-id 1-101 --mac <该实例登记的 MAC> --duration 120
+```
+
+模拟器会打印清单、7 个数据文件的拉取结果、握手校验结果、命令流收到的每条命令，并响应「获取配置」命令回传配置。
+
+## UI 化修改集控文件配置
+
+「集控文件」页面分两块：
+
+- **清单模板（全局）**：选择 ServerKind，逐个数据源开关启用并配置路径；保存后所有实例的 manifest 立即变化。
+- **实例文件**：左侧选择实例，右侧展示该实例的清单与 7 个文件卡片（课表 / 时间表 / 科目 / 限制策略 / 凭据 / 默认设置 / 组件设置），显示来源（实例覆盖 / 平台生成 / 默认内容）、版本号、大小与 URL。可执行：
+  - **编辑**：策略用开关表单、凭据用表单（凭据 + 7 项授权级别），两者都可切到 JSON 源码；其余 6 类用带校验与格式化的 JSON 编辑器
+  - **保存为实例覆盖**：写入 `instance_file_overrides`，该数据源版本 +1，客户端清单 Version 随之增大，并自动推送 `DataUpdated`
+  - **还原**：删除覆盖，回到由档案/分发数据自动生成的内容
+  - **查看 / 下载 / 推送更新**：查看或下载客户端实际收到的 JSON，或手动触发一次数据更新通知
+
+## MCP 服务器（面向 AI）
+
+集控平台内置一个 **MCP（Model Context Protocol）服务器**，让 AI 客户端（MCode、Claude Desktop、Cursor 等）直接操作集控：
+
+- 端点：`POST http://<host>:50050/api/v1/mcp`，Streamable HTTP、无状态（每次请求独立建连，仅接受 POST）
+- 认证：`Authorization: Bearer <MCP 访问令牌>`（设置页可查看/复制/重新生成，等效管理员）或登录 JWT（按角色限制写操作）
+- 只支持 stdio 的客户端可用仓库内桥接：`apps/server/tools/mcp-stdio.ts`
+- 「设置 → MCP 接入」卡片会直接给出端点、令牌、16 个工具与可粘贴的客户端配置 JSON
+
+16 个工具：`get_console_overview`、`list_instances`、`get_instance`、`list_groups`、`get_management_files`、`list_profiles`、`list_distribution_sets`、`list_commands`、`list_audits`、`list_uploads`、`get_upload`（只读）；`send_notification`、`send_command`、`update_management_file`、`reset_management_file`、`push_management_files`（写，需要 admin/teacher）。
+
+`update_management_file` 就是「UI 化修改集控文件」的 AI 版本：AI 覆盖某台实例的 `policy` / `credentials` / `subjects` / `timelayouts` / `classplans` / `defaultSettings` / `components` 文件后，版本自动 +1、在线客户端立刻收到 `DataUpdated`；`reset_management_file` 还原为平台生成。
+
+自测：`cd apps/server && npx tsx tools/mcp-smoke.ts --with-stdio`。完整说明见 [docs/MCP.md](docs/MCP.md)。
+
+## 协议与实现要点
+
+- gRPC 使用原生 `@grpc/grpc-js` server 注册 5 个 service：`Handshake`、`ClientRegister`、`ClientCommandDeliver`（双向流）、`ConfigUpload`、`Audit`；所有调用校验 metadata：`cuid`、`protocol_name`、`protocol_version`、`session`。
+- 握手：客户端用服务端 PGP 公钥（RSA 4096）加密挑战令牌 → `BeginHandshake` 解密回传并返回公钥 → 客户端比对后 `CompleteHandshake` → 服务端签发 `SessionId`。服务端密钥保存在 `app_settings`，可在「设置」页重新生成。
+- 命令类型：`Ping=10` / `Pong=11` / `RestartApp=101` / `SendNotification=102` / `DataUpdated=103` / `GetClientConfig=104`；客户端每 10 秒 Ping，服务端回 Pong，并通过同一双向流推送命令。
+- 版本语义：每个实例每个数据源独立版本号（`instance_versions`）。客户端只在清单 Version 大于本地版本时重新拉取；因此**新实例注册/预登记时会把 7 个数据源初始化为 1**，编辑档案、分发集合、覆盖文件、修改模板都会触发相应实例的版本递增。
+- 清单中的地址使用 `{host}/api/v1/client/{cuid}/<path>` 模板，与官方服务端一致，由客户端用自身配置的 host 替换。
+- 时间点同时输出 `StartTime`/`EndTime`（`"HH:mm:ss"`）与旧版兼容字段 `StartSecond`/`EndSecond`。
+
+## 验证记录
+
+| 验证项 | 结果 |
+| --- | --- |
+| `npm run typecheck`（前后端） | 通过 |
+| `npm run build`（shared / server / web） | 通过 |
+| 全部 REST 接口冒烟（登录、实例、分组、档案 CRUD 与导入、分发 CRUD 与版本递增、命令、审计、上传、用户、设置、模板） | 通过 |
+| 集控文件 UI 端到端：编辑策略 → 保存为实例覆盖 → 客户端接口版本 +1 且内容生效 → 还原 | 通过（`scripts/test_mgmt_files_ui.py`） |
+| 客户端模拟器：注册 → 清单与 7 个文件（含 `default-settings`）→ PGP 握手 → 命令流 → 通知 / 获取配置 / 上传 / 审计 | 通过 |
+| MCP 服务器：`npx tsx tools/mcp-smoke.ts --with-stdio`（未认证 401、GET 405、16 个工具、读写工具、JWT/角色限制、stdio 桥接） | 全部通过（`MCP_SMOKE_OK`） |
+| 界面截图（登录、仪表盘、实例、分组、档案、分发、集控文件、命令、审计、上传、用户、设置含 MCP 卡片、在线状态、实例详情、上传详情） | 见 `screenshots/`，控制台无报错 |
+
+复现脚本：
+
+```bash
+python3 scripts/screenshot_web.py        # 登录并截取全部页面
+python3 scripts/test_mgmt_files_ui.py    # 集控文件编辑/还原端到端
+python3 scripts/screenshot_live.py       # 在线实例、实例详情、命令、审计、上传
+cd apps/server && npx tsx tools/mcp-smoke.ts --with-stdio   # MCP 端到端冒烟（含 stdio 桥接）
+```
+
+> 说明：开发沙箱里没有 MySQL 8 与 Docker，验证是在 **MariaDB 10.11（MySQL 协议兼容）** 上完成的，生产请使用 MySQL 8。官方 `ClassIsland/ManagementServer` 目前处于暂停开发/预览状态，因此实现以客户端 proto 与源码为准，并锁定协议版本 `2.0.0.0`。
+
+## 文档
+
+- [docs/API.md](docs/API.md)：REST 契约（含集控文件配置）
+- [docs/MCP.md](docs/MCP.md)：MCP 服务器接入、工具清单与配置示例
+- [docs/DESIGN.md](docs/DESIGN.md)：Material 3 Expressive 设计规范与组件约定

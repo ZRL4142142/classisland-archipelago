@@ -1,0 +1,26 @@
+{
+  "name": "classisland-console",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ClassIsland 集控平台（Cyrene MSP 2.0 协议）— NestJS + React + Vite + Tailwind + Material 3 Expressive",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "predev": "npm run build -w @ci-console/shared",
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev -w @ci-console/server\" \"npm run dev -w @ci-console/web\"",
+    "build": "npm run build -w @ci-console/shared && npm run build -w @ci-console/server && npm run build -w @ci-console/web",
+    "start": "npm run start -w @ci-console/server",
+    "sim": "npm run sim -w @ci-console/server",
+    "typecheck": "npm run typecheck -w @ci-console/server && npm run typecheck -w @ci-console/web"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "~6.0.3",
+    "@types/node": "^26.6.12"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
