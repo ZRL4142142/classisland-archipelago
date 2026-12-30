@@ -92,7 +92,7 @@ async function main(): Promise<void> {
     const server = parsed.mcpServers['classisland-archipelago'];
     return server.url === mcpInfo.url && server.headers.Authorization === `Bearer ${mcpInfo.apiKey}`;
   })());
-  check('暴露 16 个工具', Array.isArray(mcpInfo.tools) && mcpInfo.tools.length === 16, `got ${mcpInfo.tools?.length}`);
+  check('暴露 18 个工具', Array.isArray(mcpInfo.tools) && mcpInfo.tools.length === 18, `got ${mcpInfo.tools?.length}`);
 
   /* 2. 未带令牌时被拒绝 */
   const unauth = await fetch(MCP_URL, {
@@ -113,11 +113,22 @@ async function main(): Promise<void> {
   /* 3. 使用 API Key 连接 */
   const client = await connect(mcpInfo.apiKey);
   const listed = await client.listTools();
-  check('listTools 返回 16 个工具', listed.tools.length === 16, `got ${listed.tools.length}`);
+  check('listTools 返回 18 个工具', listed.tools.length === 18, `got ${listed.tools.length}`);
   const names = listed.tools.map(tool => tool.name).sort();
   const expected = [...mcpInfo.tools].sort();
   check('工具名与设置页一致', JSON.stringify(names) === JSON.stringify(expected), names.join(','));
   check('每个工具都有 description 与 inputSchema', listed.tools.every(tool => Boolean(tool.description) && typeof tool.inputSchema === 'object'));
+
+  /* 3.1 写操作二次确认 */
+  const writeArgs = { target: 'all', type: 'dataUpdated' };
+  const firstCall: any = await client.callTool({ name: 'send_command', arguments: writeArgs });
+  const firstText = (firstCall.content ?? []).filter((i: any) => i.type === 'text').map((i: any) => i.text).join('\n');
+  const firstData = (() => { try { return JSON.parse(firstText); } catch { return null; } })();
+  check('写工具未带 confirmToken 不执行且返回令牌', firstCall.isError === true && firstData?.status === 'confirmation_required' && typeof firstData.confirmToken === 'string', firstText.slice(0, 120));
+  const tampered: any = await client.callTool({ name: 'send_command', arguments: { ...writeArgs, confirmToken: `${firstData?.confirmToken ?? ''}x` } });
+  check('篡改 confirmToken 被拒绝', tampered.isError === true && String(tampered.content?.[0]?.text ?? '').includes('二次确认失败'), String(tampered.content?.[0]?.text ?? '').slice(0, 120));
+  const retried: any = await client.callTool({ name: 'send_command', arguments: { ...writeArgs, confirmToken: firstData?.confirmToken } });
+  check('带正确 confirmToken 后执行成功', retried.isError !== true && String(retried.content?.[0]?.text ?? '').includes('targetSummary'), String(retried.content?.[0]?.text ?? '').slice(0, 120));
 
   /* 4. 读工具 */
   const overview = await callJson(client, 'get_console_overview');
@@ -205,6 +216,14 @@ async function main(): Promise<void> {
     console.log('  - 跳过 get_upload（当前没有上传记录）');
   }
 
+  /* 7.1 场景化巡检与操作审计 */
+  const inspection = await callJson(client, 'pre_exam_inspection', {});
+  check('pre_exam_inspection 返回巡检报告', !inspection.isError && Array.isArray(inspection.data?.suggestions) && typeof inspection.data?.totals?.offlineCount === 'number', inspection.text.slice(0, 160));
+  const opLogs = await callJson(client, 'list_operation_logs', { pageSize: 30 });
+  check('list_operation_logs 记录写操作（ok）', !opLogs.isError && Array.isArray(opLogs.data?.items) && opLogs.data.items.some((i: any) => i.action === 'mcp.send_command' && i.outcome === 'ok'), opLogs.text.slice(0, 160));
+  check('操作审计包含待确认记录（pending）', opLogs.data?.items?.some((i: any) => i.outcome === 'pending') ?? false);
+  check('操作审计包含被拒记录（denied）', opLogs.data?.items?.some((i: any) => i.outcome === 'denied') ?? false);
+
   /* 8. 错误参数应返回可读错误而不是崩溃 */
   const badInstance = await callJson(client, 'get_management_files', { instanceId: 999999 });
   check('不存在的实例返回 isError 且带中文错误', badInstance.isError === true && badInstance.text.includes('实例不存在'), badInstance.text.slice(0, 120));
@@ -243,7 +262,7 @@ async function main(): Promise<void> {
     });
     await stdioClient.connect(transport);
     const stdioTools = await stdioClient.listTools();
-    check('stdio 桥接返回同样的 16 个工具', stdioTools.tools.length === 16, `got ${stdioTools.tools.length}`);
+    check('stdio 桥接返回同样的 18 个工具', stdioTools.tools.length === 18, `got ${stdioTools.tools.length}`);
     const stdioGroups = await callJson(stdioClient, 'list_groups');
     check('stdio 桥接可调用工具', !stdioGroups.isError && Array.isArray(stdioGroups.data));
     await stdioClient.close();
