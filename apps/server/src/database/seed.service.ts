@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
-import { DEFAULT_POLICY, type ScopeType } from '@ci-console/shared';
+import { DEFAULT_POLICY, type ScopeType } from '@archipelago/shared';
 import { InstanceEntity, InstanceGroupEntity } from './entities';
 import { UsersService } from '../modules/users/users.service';
 import { ProfilesService } from '../modules/profiles/profiles.service';

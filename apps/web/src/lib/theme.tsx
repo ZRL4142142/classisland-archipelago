@@ -58,7 +58,7 @@ const ROLES = [
 
 const kebab = (value: string) => value.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
 
-const STORAGE_KEY = 'ci-console.theme';
+const STORAGE_KEY = 'archipelago.theme';
 
 interface ThemeState {
   mode: ThemeMode;

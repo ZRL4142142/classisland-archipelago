@@ -7,7 +7,7 @@ import {
   type DistributionKind,
   type DistributionSetDto,
   type ScopeType,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { DistributionSetEntity } from '../../database/entities';
 import { ResolutionService } from '../resolution/resolution.service';
 import { VersionsService } from '../versions/versions.service';

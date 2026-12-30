@@ -1,9 +1,9 @@
-# ClassIsland 集控平台 · API 契约
+# Archipelago 群岛集控 · API 契约
 
 所有接口以 `/api/v1` 为前缀，JSON 编码，时间为 ISO 字符串。
 除「客户端接口」外，其余接口需要 `Authorization: Bearer <accessToken>`。
 
-类型定义全部位于 `packages/shared/src/index.ts`（`@ci-console/shared`），前端直接引用，不要重复定义。
+类型定义全部位于 `packages/shared/src/index.ts`（`@archipelago/shared`），前端直接引用，不要重复定义。
 
 ## 1. 认证
 

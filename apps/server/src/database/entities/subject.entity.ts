@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
-import type { ScopeType } from '@ci-console/shared';
+import type { ScopeType } from '@archipelago/shared';
 
 @Entity('subjects')
 export class SubjectEntity {

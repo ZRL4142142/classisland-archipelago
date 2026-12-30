@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Monitor, Plus, Search, Send } from 'lucide-react';
-import { DATA_SOURCE_KINDS, type DataSourceKind } from '@ci-console/shared';
+import { DATA_SOURCE_KINDS, type DataSourceKind } from '@archipelago/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatRelative } from '../lib/format';

@@ -12,7 +12,7 @@ import type {
   SubjectDto,
   TimeLayoutDto,
   TimeLayoutItemDto,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import {
   ClassPlanClassEntity,
   ClassPlanEntity,

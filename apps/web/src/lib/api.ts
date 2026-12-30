@@ -21,10 +21,10 @@ import type {
   TimeLayoutDto,
   UserDto,
   UserRole,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api/v1';
-const TOKEN_KEY = 'ci-console.token';
+const TOKEN_KEY = 'archipelago.token';
 
 export class ApiError extends Error {
   constructor(
@@ -76,7 +76,7 @@ async function request<T>(path: string, init: RequestInit = {}, query?: Query): 
   const response = await fetch(buildUrl(path, query), { ...init, headers });
   if (response.status === 401 && !path.startsWith('/auth/login')) {
     setToken(null);
-    window.dispatchEvent(new CustomEvent('ci-console:unauthorized'));
+    window.dispatchEvent(new CustomEvent('archipelago:unauthorized'));
   }
   if (response.status === 204) return undefined as T;
 

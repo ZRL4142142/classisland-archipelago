@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { timingSafeEqual } from 'crypto';
-import type { UserRole } from '@ci-console/shared';
+import type { UserRole } from '@archipelago/shared';
 import { SettingsService } from '../settings/settings.service';
 import { UsersService } from '../users/users.service';
 import type { McpIdentity } from './mcp-tools.service';

@@ -1,5 +1,5 @@
 import { Controller, Get, Post } from '@nestjs/common';
-import { MCP_ENDPOINT_PATH, type McpInfoDto } from '@ci-console/shared';
+import { MCP_ENDPOINT_PATH, type McpInfoDto } from '@archipelago/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { SettingsService } from '../settings/settings.service';
 import { McpToolsService } from './mcp-tools.service';
@@ -33,7 +33,7 @@ export class McpSettingsController {
       http: JSON.stringify(
         {
           mcpServers: {
-            'classisland-console': {
+            'classisland-archipelago': {
               type: 'http',
               url,
               headers: { Authorization: `Bearer ${apiKey}` },
@@ -46,7 +46,7 @@ export class McpSettingsController {
       stdio: JSON.stringify(
         {
           mcpServers: {
-            'classisland-console': {
+            'classisland-archipelago': {
               command: 'npx',
               args: ['tsx', 'apps/server/tools/mcp-stdio.ts'],
               env: { MCP_URL: url, MCP_TOKEN: apiKey },

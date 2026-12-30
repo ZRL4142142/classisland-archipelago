@@ -1,5 +1,5 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
-import type { CommandDeliveryStatus } from '@ci-console/shared';
+import type { CommandDeliveryStatus } from '@archipelago/shared';
 import { CommandEntity } from './command.entity';
 
 @Entity('command_results')

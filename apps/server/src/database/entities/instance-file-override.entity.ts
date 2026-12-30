@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, Unique, UpdateDateColumn } from 'typeorm';
-import type { DataSourceKind } from '@ci-console/shared';
+import type { DataSourceKind } from '@archipelago/shared';
 
 /**
  * 实例级「集控文件」覆盖：直接保存客户端将要拉取到的文件内容（原始 JSON），

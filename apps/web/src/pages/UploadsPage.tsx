@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Trash2, Upload } from 'lucide-react';
-import { CONFIG_TYPE_LABELS, type ConfigUploadDto } from '@ci-console/shared';
+import { CONFIG_TYPE_LABELS, type ConfigUploadDto } from '@archipelago/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { downloadJson, formatDateTime, prettyJson } from '../lib/format';

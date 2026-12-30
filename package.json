@@ -1,19 +1,20 @@
 {
-  "name": "classisland-console",
+  "name": "classisland-archipelago",
   "version": "1.0.0",
   "private": true,
-  "description": "ClassIsland 集控平台（Cyrene MSP 2.0 协议）— NestJS + React + Vite + Tailwind + Material 3 Expressive",
+  "license": "MIT",
+  "description": "Archipelago 群岛集控（Cyrene MSP 2.0 协议）— NestJS + React + Vite + Tailwind + Material 3 Expressive",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
-    "predev": "npm run build -w @ci-console/shared",
-    "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev -w @ci-console/server\" \"npm run dev -w @ci-console/web\"",
-    "build": "npm run build -w @ci-console/shared && npm run build -w @ci-console/server && npm run build -w @ci-console/web",
-    "start": "npm run start -w @ci-console/server",
-    "sim": "npm run sim -w @ci-console/server",
-    "typecheck": "npm run typecheck -w @ci-console/server && npm run typecheck -w @ci-console/web"
+    "predev": "npm run build -w @archipelago/shared",
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev -w @archipelago/server\" \"npm run dev -w @archipelago/web\"",
+    "build": "npm run build -w @archipelago/shared && npm run build -w @archipelago/server && npm run build -w @archipelago/web",
+    "start": "npm run start -w @archipelago/server",
+    "sim": "npm run sim -w @archipelago/server",
+    "typecheck": "npm run typecheck -w @archipelago/server && npm run typecheck -w @archipelago/web"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

@@ -8,7 +8,7 @@ import {
   type CommandRequest,
   type ConsoleCommandType,
   type SendNotificationPayload,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { api } from '../lib/api';
 import { Button, Dialog, SegmentedButton, Select, Switch, TextArea, TextField, useSnackbar } from './ui';
 

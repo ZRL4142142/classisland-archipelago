@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Send, Trash2, Users } from 'lucide-react';
-import type { GroupDto } from '@ci-console/shared';
+import type { GroupDto } from '@archipelago/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { PageHeader } from '../components/layout/PageHeader';

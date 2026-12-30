@@ -11,7 +11,7 @@ import {
   type DataSourceKind,
   type DistributionKind,
   type ScopeType,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import {
   ClassPlanEntity,
   DistributionSetEntity,

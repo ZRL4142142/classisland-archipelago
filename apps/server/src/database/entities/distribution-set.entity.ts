@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
-import type { DistributionKind, ScopeType } from '@ci-console/shared';
+import type { DistributionKind, ScopeType } from '@archipelago/shared';
 
 @Entity('distribution_sets')
 export class DistributionSetEntity {

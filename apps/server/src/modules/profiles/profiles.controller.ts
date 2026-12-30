@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { Allow, IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
-import type { CiProfile, ScopeType } from '@ci-console/shared';
+import type { CiProfile, ScopeType } from '@archipelago/shared';
 import { ProfilesService, type ClassPlanInput, type ProfileKind, type SubjectInput, type TimeLayoutInput } from './profiles.service';
 import { Roles } from '../../common/decorators/roles.decorator';
 

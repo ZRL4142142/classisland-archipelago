@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Send, Trash2, Pencil, RefreshCw } from 'lucide-react';
-import type { GroupDto } from '@ci-console/shared';
+import type { GroupDto } from '@archipelago/shared';
 import { api } from '../lib/api';
 import { formatDateTime, formatRelative, prettyJson } from '../lib/format';
 import {

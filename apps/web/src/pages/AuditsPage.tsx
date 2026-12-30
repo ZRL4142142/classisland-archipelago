@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ScrollText } from 'lucide-react';
-import { AUDIT_EVENT_LABELS, type AuditLogDto } from '@ci-console/shared';
+import { AUDIT_EVENT_LABELS, type AuditLogDto } from '@archipelago/shared';
 import { api } from '../lib/api';
 import { formatDateTime, prettyJson } from '../lib/format';
 import { PageHeader } from '../components/layout/PageHeader';

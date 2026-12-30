@@ -26,7 +26,7 @@ import {
   type ManagementCredentialConfig,
   type ManagementPolicy,
   type ScopeType,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { api, getToken, type ManagementFileDescriptor, type ManifestTemplate } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { downloadJson, formatBytes, prettyJson } from '../lib/format';

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ServerEvent } from '@ci-console/shared';
+import type { ServerEvent } from '@archipelago/shared';
 import { api, getToken } from './api';
 
 /** 订阅后端 SSE 事件并增量刷新 react-query 缓存 */

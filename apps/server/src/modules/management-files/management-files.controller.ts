@@ -14,7 +14,7 @@ import {
 import type { Response } from 'express';
 import { Allow, IsBoolean, IsInt, IsOptional, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
-import { DATA_SOURCE_KINDS, type DataSourceKind } from '@ci-console/shared';
+import { DATA_SOURCE_KINDS, type DataSourceKind } from '@archipelago/shared';
 import { ManagementFilesService, type ManifestSourceConfig } from './management-files.service';
 import { Public, Roles } from '../../common/decorators/roles.decorator';
 

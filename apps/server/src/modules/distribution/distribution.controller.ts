@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsIn, IsOptional, IsString } from 'class-validator';
-import type { ScopeType } from '@ci-console/shared';
+import type { ScopeType } from '@archipelago/shared';
 import { DistributionService, type DistributionInput } from './distribution.service';
 import { Roles } from '../../common/decorators/roles.decorator';
 

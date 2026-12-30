@@ -1,5 +1,5 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn, Unique } from 'typeorm';
-import type { DataSourceKind } from '@ci-console/shared';
+import type { DataSourceKind } from '@archipelago/shared';
 
 @Entity('instance_versions')
 @Unique('uq_instance_kind', ['instanceId', 'kind'])

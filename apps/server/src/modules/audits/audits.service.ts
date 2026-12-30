@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThanOrEqual, Repository } from 'typeorm';
-import { AUDIT_EVENT_LABELS, type AuditLogDto, type Paginated } from '@ci-console/shared';
+import { AUDIT_EVENT_LABELS, type AuditLogDto, type Paginated } from '@archipelago/shared';
 import { AuditLogEntity } from '../../database/entities';
 
 export interface CreateAuditInput {

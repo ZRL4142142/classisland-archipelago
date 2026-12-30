@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
-import type { LoginResponse } from '@ci-console/shared';
+import type { LoginResponse } from '@archipelago/shared';
 
 @Injectable()
 export class AuthService {

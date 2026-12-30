@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
-import type { InstanceDetailDto, InstanceDto, Paginated } from '@ci-console/shared';
+import type { InstanceDetailDto, InstanceDto, Paginated } from '@archipelago/shared';
 import { InstanceEntity, InstanceGroupEntity } from '../../database/entities';
 import { SessionRegistry } from '../session/session-registry.service';
 import { VersionsService } from '../versions/versions.service';

@@ -1,5 +1,5 @@
 /**
- * @ci-console/shared
+ * @archipelago/shared
  * 前后端共享的类型、协议常量与枚举文案。
  * 协议来源：ClassIsland 客户端（Cyrene MSP 2.0.0.0）——
  *   ClassIsland.Shared/Protobuf/**、ClassIsland.Shared/Models/Management/**、ClassIsland.Shared/Models/Profile/**

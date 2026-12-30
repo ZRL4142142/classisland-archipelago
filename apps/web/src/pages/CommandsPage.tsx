@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, CircleSlash, Clock, Send, XCircle } from 'lucide-react';
-import { CONSOLE_COMMAND_LABELS, type CommandDto } from '@ci-console/shared';
+import { CONSOLE_COMMAND_LABELS, type CommandDto } from '@archipelago/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatDateTime, prettyJson } from '../lib/format';

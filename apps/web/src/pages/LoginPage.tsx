@@ -36,7 +36,7 @@ export function LoginPage() {
           <div className="mb-6 inline-flex size-16 items-center justify-center rounded-[24px] bg-primary text-on-primary shadow-lg">
             <Activity className="size-8" />
           </div>
-          <h1 className="text-display-small text-on-surface">ClassIsland 集控平台</h1>
+          <h1 className="text-display-small text-on-surface">Archipelago 群岛集控</h1>
           <p className="mt-4 max-w-md text-body-large text-on-surface-variant">
             集中管理全校的 ClassIsland 终端：下发课表与策略、推送通知、查看在线状态与审计日志。
           </p>

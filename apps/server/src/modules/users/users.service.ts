@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { UserEntity } from '../../database/entities';
-import type { UserDto, UserRole } from '@ci-console/shared';
+import type { UserDto, UserRole } from '@archipelago/shared';
 
 export interface CreateUserInput {
   username: string;

@@ -42,14 +42,14 @@ export class AppConfigService {
       port: this.num('DB_PORT', 3306),
       username: this.get('DB_USER', 'root'),
       password: this.get('DB_PASSWORD', ''),
-      database: this.get('DB_NAME', 'classisland_console'),
+      database: this.get('DB_NAME', 'archipelago'),
       synchronize: this.bool('DB_SYNC', true),
       logging: this.bool('DB_LOGGING', false),
     };
   }
 
   get jwtSecret(): string {
-    return this.get('JWT_SECRET', 'classisland-console-dev-secret');
+    return this.get('JWT_SECRET', 'classisland-archipelago-dev-secret');
   }
   get jwtExpiresIn(): string {
     return this.get('JWT_EXPIRES_IN', '12h');

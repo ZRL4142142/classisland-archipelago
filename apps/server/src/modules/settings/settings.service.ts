@@ -5,7 +5,7 @@ import * as openpgp from 'openpgp';
 import { randomBytes } from 'crypto';
 import { AppSettingEntity } from '../../database/entities';
 import { AppConfigService } from '../../config/app-config.service';
-import type { ServerKeyInfoDto, SettingsDto } from '@ci-console/shared';
+import type { ServerKeyInfoDto, SettingsDto } from '@archipelago/shared';
 
 const KEY = {
   organizationName: 'organization.name',
@@ -148,7 +148,7 @@ export class SettingsService implements OnModuleInit {
     const { privateKey, publicKey } = await openpgp.generateKey({
       type: 'rsa',
       rsaBits: 4096,
-      userIDs: [{ name: `ClassIsland 集控 - ${organizationName}`, email: 'classisland-console@localhost' }],
+      userIDs: [{ name: `Archipelago 集控 - ${organizationName}`, email: 'classisland-archipelago@localhost' }],
       passphrase,
       format: 'armored',
     });

@@ -1,4 +1,11 @@
-# ClassIsland 集控平台
+# Archipelago · 群岛集控
+
+> ClassIsland 集控平台 —— 让全校每一块教室大屏，都听你指挥
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub](https://img.shields.io/badge/GitHub-ZRL4142142%2Fclassisland--archipelago-181717?logo=github)](https://github.com/ZRL4142142/classisland-archipelago)
+
+**Archipelago（群岛集控）** 的名字取自「群岛」：每台 ClassIsland 终端是一座岛，集控平台把这些岛连成一片，统一课表、策略、通知与配置。
 
 面向 ClassIsland 课堂多媒体屏的**功能齐全的集控平台**：后端用 NestJS 实现 Cyrene MSP 2.0.0.0 协议（gRPC + HTTP 清单分发），前端用 React + Vite + Tailwind CSS 手写 **Material 3 Expressive** 界面，数据存 MySQL 8。
 
@@ -27,7 +34,7 @@
 ## 目录结构
 
 ```
-classisland-console/
+classisland-archipelago/
 ├── apps/
 │   ├── server/                 NestJS 服务（HTTP 50050 / gRPC 50051）
 │   │   ├── src/modules/        grpc、session、push、versions、resolution、settings、auth、users、
@@ -53,7 +60,7 @@ classisland-console/
 npm install
 
 # 2. 准备数据库（示例）
-mysql -uroot -p -e "CREATE DATABASE classisland_console CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -uroot -p -e "CREATE DATABASE archipelago CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 # 3. 配置环境变量
 cp apps/server/.env.example apps/server/.env
@@ -155,3 +162,8 @@ cd apps/server && npx tsx tools/mcp-smoke.ts --with-stdio   # MCP 端到端冒�
 - [docs/API.md](docs/API.md)：REST 契约（含集控文件配置）
 - [docs/MCP.md](docs/MCP.md)：MCP 服务器接入、工具清单与配置示例
 - [docs/DESIGN.md](docs/DESIGN.md)：Material 3 Expressive 设计规范与组件约定
+- [LICENSE](LICENSE)：MIT 开源许可证
+
+## 许可证
+
+以 [MIT License](LICENSE) 开源，Copyright © 2026 ZRL4142142。

@@ -26,7 +26,7 @@ import {
   PROTOCOL_NAME,
   PROTOCOL_VERSION,
   Retcode,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { MESSAGE, decodeMessage, encodeMessage, loadProtoPackage } from '../src/modules/grpc/proto';
 
 /* ---------- 参数 ---------- */

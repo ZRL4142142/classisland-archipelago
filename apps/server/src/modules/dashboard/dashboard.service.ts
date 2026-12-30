@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { DashboardDto } from '@ci-console/shared';
+import type { DashboardDto } from '@archipelago/shared';
 import { InstancesService } from '../instances/instances.service';
 import { CommandsService } from '../commands/commands.service';
 import { AuditsService } from '../audits/audits.service';

@@ -1,7 +1,7 @@
 import os, json
 from playwright.sync_api import sync_playwright
 
-OUT = "/workspace/classisland-console/screenshots"
+OUT = "/workspace/classisland-archipelago/screenshots"
 os.makedirs(OUT, exist_ok=True)
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:50050")
 

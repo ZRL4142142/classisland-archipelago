@@ -27,13 +27,13 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const client = new Client({ name: 'classisland-console-stdio-bridge', version: '1.0.0' });
+  const client = new Client({ name: 'classisland-archipelago-stdio-bridge', version: '1.0.0' });
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
     requestInit: { headers: { Authorization: `Bearer ${MCP_TOKEN}` } },
   });
   await client.connect(transport);
 
-  const server = new Server({ name: 'classisland-console', version: '1.0.0' }, { capabilities: { tools: {} } });
+  const server = new Server({ name: 'classisland-archipelago', version: '1.0.0' }, { capabilities: { tools: {} } });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const result = await client.listTools();

@@ -12,7 +12,7 @@ import {
   type GetClientConfigPayload,
   type Paginated,
   type SendNotificationPayload,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { CommandEntity, CommandResultEntity, InstanceEntity, InstanceGroupEntity } from '../../database/entities';
 import { SessionRegistry } from '../session/session-registry.service';
 import { PushService } from '../push/push.service';

@@ -18,7 +18,7 @@ import { UploadsService } from '../uploads/uploads.service';
 import { CommandsService } from '../commands/commands.service';
 import { PaginationQuery } from '../../common/dto/pagination.dto';
 import { Roles } from '../../common/decorators/roles.decorator';
-import type { CommandRequest, ConsoleCommandType } from '@ci-console/shared';
+import type { CommandRequest, ConsoleCommandType } from '@archipelago/shared';
 
 class InstanceListQuery extends PaginationQuery {
   @IsOptional() @IsString() search?: string;

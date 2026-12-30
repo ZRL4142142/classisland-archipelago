@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CommandTypes, Retcode } from '@ci-console/shared';
+import { CommandTypes, Retcode } from '@archipelago/shared';
 import { SessionRegistry } from '../session/session-registry.service';
 import { encodeMessage, MESSAGE } from '../grpc/proto';
 import { InjectRepository } from '@nestjs/typeorm';

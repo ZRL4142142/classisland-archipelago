@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Observable, Subject } from 'rxjs';
-import type { ServerEvent } from '@ci-console/shared';
+import type { ServerEvent } from '@archipelago/shared';
 
 @Injectable()
 export class EventsService {

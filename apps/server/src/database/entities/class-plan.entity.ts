@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { ScopeType } from '@ci-console/shared';
+import type { ScopeType } from '@archipelago/shared';
 import { ClassPlanClassEntity } from './class-plan-class.entity';
 
 @Entity('class_plans')

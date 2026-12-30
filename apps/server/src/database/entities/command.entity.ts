@@ -5,7 +5,7 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { ConsoleCommandType } from '@ci-console/shared';
+import type { ConsoleCommandType } from '@archipelago/shared';
 import { CommandResultEntity } from './command-result.entity';
 
 @Entity('commands')

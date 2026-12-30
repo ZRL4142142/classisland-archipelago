@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, ValidateNested } from 'class-validator';
-import type { CommandRequest, ConsoleCommandType } from '@ci-console/shared';
+import type { CommandRequest, ConsoleCommandType } from '@archipelago/shared';
 import { CommandsService } from './commands.service';
 import { PaginationQuery } from '../../common/dto/pagination.dto';
 import { Roles } from '../../common/decorators/roles.decorator';

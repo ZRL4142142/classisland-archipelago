@@ -7,7 +7,7 @@ import {
   type DataSourceKind,
   type DistributionKind,
   type ManagementManifest,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { InstanceEntity } from '../../database/entities';
 import { SettingsService } from '../settings/settings.service';
 import { VersionsService } from '../versions/versions.service';

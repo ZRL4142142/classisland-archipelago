@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { ServerDuplexStream, ServerUnaryCall, sendUnaryData } from '@grpc/grpc-js';
 import { randomUUID } from 'crypto';
-import { Retcode, CommandTypes, MSP_METADATA, AuditEvents } from '@ci-console/shared';
+import { Retcode, CommandTypes, MSP_METADATA, AuditEvents } from '@archipelago/shared';
 import { SettingsService } from '../settings/settings.service';
 import { SessionRegistry } from '../session/session-registry.service';
 import { InstancesService } from '../instances/instances.service';

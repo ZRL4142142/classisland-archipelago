@@ -1,7 +1,8 @@
 {
-  "name": "@ci-console/web",
+  "name": "@archipelago/web",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ci-console/shared": "*",
+    "@archipelago/shared": "*",
     "@material/material-color-utilities": "^0.4.0",
     "@tanstack/react-query": "^5.109.0",
     "lucide-react": "^1.96.0",

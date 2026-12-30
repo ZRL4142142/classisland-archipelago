@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
-import type { UserRole } from '@ci-console/shared';
+import type { UserRole } from '@archipelago/shared';
 
 @Entity('users')
 export class UserEntity {

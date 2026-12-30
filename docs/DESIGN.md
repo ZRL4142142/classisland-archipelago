@@ -54,9 +54,9 @@ Button（filled / tonal / outlined / text / elevated，尺寸 sm/md/lg，带图�
 ## 8. 工程要求
 
 - React 19 + Vite 8 + TypeScript + Tailwind v4（`@tailwindcss/vite`）+ react-router-dom 7 + @tanstack/react-query 5 + lucide-react。
-- API 客户端集中在 `src/lib/api.ts`，按 `docs/API.md` 与 `@ci-console/shared` 类型实现；401 自动跳登录；错误统一转 Snackbar。
+- API 客户端集中在 `src/lib/api.ts`，按 `docs/API.md` 与 `@archipelago/shared` 类型实现；401 自动跳登录；错误统一转 Snackbar。
 - SSE：`src/lib/events.ts` 订阅 `/api/v1/events?token=...`，把事件写进 react-query 缓存。
 - **不做 Mock 模式**：前端只调用真实后端（`/api/v1`，开发时由 Vite 代理到 50050）。需要演示数据时用后端的 `SEED_DEMO=true`，以及 `apps/server/tools/sim-client.ts` 模拟真实客户端接入。
 - 主题：light / dark / system，持久化；种子色可切换。
 - 无障碍：所有交互元素可聚焦、`aria-label` 齐备、对比度达标。
-- 交付前必须 `npm run build -w @ci-console/web` 通过、`npm run typecheck -w @ci-console/web` 无错误。
+- 交付前必须 `npm run build -w @archipelago/web` 通过、`npm run typecheck -w @archipelago/web` 无错误。

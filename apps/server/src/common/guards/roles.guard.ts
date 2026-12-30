@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { UserRole } from '@ci-console/shared';
+import type { UserRole } from '@archipelago/shared';
 import { IS_PUBLIC_KEY, ROLES_KEY } from '../decorators/roles.decorator';
 import type { UserEntity } from '../../database/entities';
 

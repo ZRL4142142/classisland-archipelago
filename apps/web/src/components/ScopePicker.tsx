@@ -1,4 +1,4 @@
-import type { GroupDto, InstanceDto, ScopeType } from '@ci-console/shared';
+import type { GroupDto, InstanceDto, ScopeType } from '@archipelago/shared';
 import { SegmentedButton, Select } from './ui';
 
 export interface ScopeValue {

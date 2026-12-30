@@ -7,7 +7,7 @@ import {
   POLICY_FIELD_LABELS,
   type ManagementCredentialConfig,
   type ManagementPolicy,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { IconButton, Select, Switch, TextField } from './ui';
 
 const POLICY_HINTS: Partial<Record<keyof ManagementPolicy, string>> = {

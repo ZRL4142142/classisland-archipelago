@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2, UserCog } from 'lucide-react';
-import { ROLE_LABELS, type UserDto, type UserRole } from '@ci-console/shared';
+import { ROLE_LABELS, type UserDto, type UserRole } from '@archipelago/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatDateTime, formatRelative } from '../lib/format';

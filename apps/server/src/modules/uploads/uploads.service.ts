@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CONFIG_TYPE_LABELS, type ConfigUploadDto, type Paginated } from '@ci-console/shared';
+import { CONFIG_TYPE_LABELS, type ConfigUploadDto, type Paginated } from '@archipelago/shared';
 import { ConfigUploadEntity } from '../../database/entities';
 
 export interface CreateUploadInput {

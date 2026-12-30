@@ -12,7 +12,7 @@ import {
   type ScopeType,
   type SendNotificationPayload,
   type UserRole,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { InstancesService } from '../instances/instances.service';
 import { CommandsService } from '../commands/commands.service';
 import { ManagementFilesService } from '../management-files/management-files.service';
@@ -84,7 +84,7 @@ export class McpToolsService {
   /** 为单次会话构建一个注册好全部工具的 MCP Server */
   buildServer(identity: McpIdentity): McpServer {
     const server = new McpServer(
-      { name: 'classisland-console', version: '1.0.0' },
+      { name: 'classisland-archipelago', version: '1.0.0' },
       {
         instructions:
           '这是 ClassIsland 课堂多媒体屏集控平台的 MCP 服务器。可以用它查看终端在线状态、下发通知/命令、读写每台实例的集控文件（策略、凭据、默认设置、组件、课表、时间表、科目），以及查询审计与上传记录。' +

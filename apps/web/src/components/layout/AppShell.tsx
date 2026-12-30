@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-surface text-on-surface">
       {/* 桌面 Navigation Rail */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col items-center gap-2 border-r border-outline-variant bg-surface-container-low py-4 lg:flex">
-        <div className="mb-3 flex size-12 items-center justify-center rounded-[18px] bg-primary text-on-primary shadow-sm" title="ClassIsland 集控平台">
+        <div className="mb-3 flex size-12 items-center justify-center rounded-[18px] bg-primary text-on-primary shadow-sm" title="Archipelago 群岛集控">
           <Activity className="size-6" />
         </div>
         <nav className="flex flex-1 flex-col items-center gap-1.5">
@@ -110,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-3">
           <span className="text-title-large text-on-surface">{currentTitle}</span>
           <span className="hidden rounded-full bg-secondary-container px-3 py-1 text-label-small text-on-secondary-container sm:inline-flex">
-            ClassIsland 集控 · Cyrene MSP 2.0
+            Archipelago 集控 · Cyrene MSP 2.0
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">

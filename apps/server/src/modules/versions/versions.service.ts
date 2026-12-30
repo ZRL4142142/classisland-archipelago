@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { DATA_SOURCE_KINDS, type DataSourceKind } from '@ci-console/shared';
+import { DATA_SOURCE_KINDS, type DataSourceKind } from '@archipelago/shared';
 import { InstanceVersionEntity } from '../../database/entities';
 import { EventsService } from '../../common/events/events.service';
 import { PushService } from '../push/push.service';

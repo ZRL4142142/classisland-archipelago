@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   check('GET /settings/mcp 返回端点与令牌', typeof mcpInfo.url === 'string' && mcpInfo.apiKey.startsWith('cimcp_') && mcpInfo.url.endsWith('/api/v1/mcp'), JSON.stringify(mcpInfo).slice(0, 160));
   check('配置片段可解析且含 Authorization', (() => {
     const parsed = JSON.parse(mcpInfo.configSnippets.http);
-    const server = parsed.mcpServers['classisland-console'];
+    const server = parsed.mcpServers['classisland-archipelago'];
     return server.url === mcpInfo.url && server.headers.Authorization === `Bearer ${mcpInfo.apiKey}`;
   })());
   check('暴露 16 个工具', Array.isArray(mcpInfo.tools) && mcpInfo.tools.length === 16, `got ${mcpInfo.tools?.length}`);

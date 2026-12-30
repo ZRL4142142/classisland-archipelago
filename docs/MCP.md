@@ -29,7 +29,7 @@ Streamable HTTP 客户端（推荐）：
 ```json
 {
   "mcpServers": {
-    "classisland-console": {
+    "classisland-archipelago": {
       "type": "http",
       "url": "http://localhost:50050/api/v1/mcp",
       "headers": { "Authorization": "Bearer cimcp_xxxxxxxx" }
@@ -43,7 +43,7 @@ Streamable HTTP 客户端（推荐）：
 ```json
 {
   "mcpServers": {
-    "classisland-console": {
+    "classisland-archipelago": {
       "command": "npx",
       "args": ["tsx", "apps/server/tools/mcp-stdio.ts"],
       "env": { "MCP_URL": "http://localhost:50050/api/v1/mcp", "MCP_TOKEN": "cimcp_xxxxxxxx" }

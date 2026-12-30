@@ -22,7 +22,7 @@ import {
   type SubjectDto,
   type TimeLayoutDto,
   type TimeLayoutItemDto,
-} from '@ci-console/shared';
+} from '@archipelago/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { downloadJson, formatRelative } from '../lib/format';

@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { ScopeType } from '@ci-console/shared';
+import type { ScopeType } from '@archipelago/shared';
 import { TimeLayoutItemEntity } from './time-layout-item.entity';
 
 @Entity('time_layouts')

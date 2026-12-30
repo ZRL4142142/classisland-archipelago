@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { UserDto } from '@ci-console/shared';
+import type { UserDto } from '@archipelago/shared';
 import { api, getToken, setToken } from './api';
 
 interface AuthContextValue {
@@ -36,8 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
     const onUnauthorized = () => setUser(null);
-    window.addEventListener('ci-console:unauthorized', onUnauthorized);
-    return () => window.removeEventListener('ci-console:unauthorized', onUnauthorized);
+    window.addEventListener('archipelago:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('archipelago:unauthorized', onUnauthorized);
   }, [refresh]);
 
   const login = useCallback(async (username: string, password: string) => {

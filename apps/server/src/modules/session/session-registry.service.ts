@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import type { ServerDuplexStream } from '@grpc/grpc-js';
 import { AppConfigService } from '../../config/app-config.service';
-import type { ConfigType } from '@ci-console/shared';
+import type { ConfigType } from '@archipelago/shared';
 
 export interface ClientSession {
   cuid: string;

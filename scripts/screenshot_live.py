@@ -1,7 +1,7 @@
 import os, json
 from playwright.sync_api import sync_playwright
 
-OUT = "/workspace/classisland-console/screenshots"
+OUT = "/workspace/classisland-archipelago/screenshots"
 BASE = "http://127.0.0.1:50050"
 
 def shot(page, name, full=True):

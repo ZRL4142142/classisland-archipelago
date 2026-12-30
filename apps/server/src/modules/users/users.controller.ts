@@ -4,7 +4,7 @@ import { UsersService } from './users.service';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { UserEntity } from '../../database/entities';
-import type { UserRole } from '@ci-console/shared';
+import type { UserRole } from '@archipelago/shared';
 
 const ROLES: UserRole[] = ['admin', 'teacher', 'viewer'];
 
