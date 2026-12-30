@@ -11,6 +11,25 @@
 
 > 面向 ClassIsland 课堂多媒体屏的**功能齐全的开源集控平台**：NestJS 实现 Cyrene MSP 2.0.0.0 协议（gRPC + HTTP 清单分发），React + Vite + Tailwind CSS 手写 **Material 3 Expressive** 界面，MySQL 8 存储，MIT 开源。
 
+## 界面预览
+
+| 仪表盘 | 实例管理 | 命令下发 |
+| --- | --- | --- |
+| ![仪表盘](screenshots/02-dashboard.png) | ![实例管理](screenshots/03-instances.png) | ![命令下发](screenshots/08-commands.png) |
+
+<details>
+<summary>更多截图（登录 / 分组 / 档案 / 分发配置 / 集控文件 / 审计 / 上传 / 用户 / 设置）</summary>
+
+| | |
+| --- | --- |
+| ![登录](screenshots/01-login.png) | ![分组](screenshots/04-groups.png) |
+| ![档案](screenshots/05-profiles.png) | ![分发配置](screenshots/06-distribution.png) |
+| ![集控文件](screenshots/07-management-files.png) | ![审计](screenshots/09-audits.png) |
+| ![上传](screenshots/10-uploads.png) | ![用户](screenshots/11-users.png) |
+| ![设置](screenshots/12-settings.png) | |
+
+</details>
+
 ## 三个护城河：为什么不是「又一个集控平台」
 
 > 传统集控卖的是「开箱即用的封闭系统」；Archipelago 把**可验证、可编程、可被 AI 操作**做成开源底座。下面三点都是本仓库里真实存在、可当场复现的能力，不是路线图。
