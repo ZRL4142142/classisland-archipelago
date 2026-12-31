@@ -48,7 +48,7 @@
 - **客户端模拟器**：复刻真实客户端的注册 → 拉取清单/文件 → PGP 握手 → 命令流 → 上传 → 审计全流程（[apps/server/tools/sim-client.ts](apps/server/tools/sim-client.ts)）
 - **官方 proto 原样入库**：`apps/server/src/proto/Protobuf/**`，30 个文件逐文件拷贝，见上方护城河 ①
 - **实例管理**：预登记、分组、在线状态、会话、MAC 校验、生效对象一览
-- **档案对象**：科目 / 时间表 / 课表 的增删改查，支持分发范围（全部 / 分组 / 实例），支持 ClassIsland 档案 JSON 导入导出
+- **档案对象**：科目 / 时间表 / 课表 的增删改查，支持分发范围（全部 / 分组 / 实例）；支持 **Excel 表格批量导入（科目 / 时间表 / 课表，带解析预览、行级报错与同范围同名更新）** 与 ClassIsland 档案 JSON 导入导出（Excel 规范见 [docs/EXCEL.md](docs/EXCEL.md)）
 - **分发配置**：限制策略、凭据、默认设置、组件设置，按 实例 › 分组 › 全局 优先级解析并自动递增版本
 - **集控文件配置（UI 化修改客户端拉取的文件）**：直接编辑清单模板与每实例的 7 个数据文件（策略/凭据用表单，其余用 JSON 编辑器），可覆盖为实例专属文件、还原、下载，并一键推送更新
 - **命令下发**：通知、重启、数据更新、获取客户端配置，记录每个实例的投递结果（送达 / 离线 / 失败）
@@ -194,6 +194,7 @@ npx tsx tools/sim-client.ts --client-id sim-101 --duration 120
 | 集控文件 UI 端到端：编辑策略 → 保存为实例覆盖 → 客户端接口版本 +1 且内容生效 → 还原 | 通过（`scripts/test_mgmt_files_ui.py`） |
 | 客户端模拟器：注册 → 清单与 7 个文件（含 `default-settings`）→ PGP 握手 → 命令流 → 通知 / 获取配置 / 上传 / 审计 | 通过 |
 | MCP 服务器：`npx tsx tools/mcp-smoke.ts --with-stdio`（未认证 401、GET 405、16 个工具、读写工具、JWT/角色限制、stdio 桥接） | 全部通过（`MCP_SMOKE_OK`） |
+| Excel 表格导入：`npx tsx tools/excel-smoke.ts`（模板生成、三表解析与校验报错、预览不落库、正式写入与引用解析、二次导入按范围更新、非法输入） | 全部通过（`EXCEL_SMOKE_OK`） |
 | 界面截图（登录、仪表盘、实例、分组、档案、分发、集控文件、命令、审计、上传、用户、设置含 MCP 卡片、在线状态、实例详情、上传详情） | 见 `screenshots/`，控制台无报错 |
 
 复现脚本：
@@ -203,6 +204,7 @@ python3 scripts/screenshot_web.py        # 登录并截取全部页面
 python3 scripts/test_mgmt_files_ui.py    # 集控文件编辑/还原端到端
 python3 scripts/screenshot_live.py       # 在线实例、实例详情、命令、审计、上传
 cd apps/server && npx tsx tools/mcp-smoke.ts --with-stdio   # MCP 端到端冒烟（含 stdio 桥接）
+cd apps/server && npx tsx tools/excel-smoke.ts             # Excel 导入服务级冒烟（不依赖数据库）
 ```
 
 > 说明：开发沙箱里没有 MySQL 8 与 Docker，验证是在 **MariaDB 10.11（MySQL 协议兼容）** 上完成的，生产请使用 MySQL 8。官方 `ClassIsland/ManagementServer` 目前处于暂停开发/预览状态，因此实现以客户端 proto 与源码为准，并锁定协议版本 `2.0.0.0`。
@@ -211,6 +213,7 @@ cd apps/server && npx tsx tools/mcp-smoke.ts --with-stdio   # MCP 端到端冒�
 
 - [docs/API.md](docs/API.md)：REST 契约（含集控文件配置）
 - [docs/MCP.md](docs/MCP.md)：MCP 服务器接入、工具清单与配置示例
+- [docs/EXCEL.md](docs/EXCEL.md)：Excel 表格导入规范（工作表、列定义、校验规则、接口）
 - [docs/DESIGN.md](docs/DESIGN.md)：Material 3 Expressive 设计规范与组件约定
 - [LICENSE](LICENSE)：MIT 开源许可证
 
