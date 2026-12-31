@@ -38,13 +38,15 @@
 | --- | --- | --- |
 | **① 官方 proto，原样入库** | `apps/server/src/proto/Protobuf/**` 是 ClassIsland 官方 proto 的逐文件拷贝（30 个文件）；`Handshake` / `ClientRegister` / `ClientCommandDeliver` / `ConfigUpload` / `Audit` 五个 gRPC service 按官方定义实现，协议名 `Cyrene_MSP`、版本 `2.0.0.0` 固化在共享常量里；清单模板 `{host}/api/v1/client/{cuid}/<path>` 与官方一致 | 协议与数据格式跟着客户端源码走，可读、可改、可自行适配新版本；不用等排期，也不被私有协议锁死 |
 | **② 客户端模拟器，端到端可验证** | `apps/server/tools/sim-client.ts` 复刻真实客户端全流程：注册 → 拉清单与 7 个数据文件 → PGP 握手（服务端公钥加密挑战令牌）→ 命令双向流（Ping/Pong、通知、DataUpdated、GetClientConfig）→ ConfigUpload 回传 → Audit 上报；一条 `npx tsx tools/sim-client.ts` 跑通全链路 | 不用等教室终端到场：协议行为、版本递增、投递结果都能在本机或 CI 复现，不依赖真实终端现场排障 |
-| **③ 内置 MCP 服务器，AI 可直接管理集控** | `POST /api/v1/mcp`（Streamable HTTP + stdio 桥接），18 个工具：查终端、发通知/命令（写操作需二次确认）、读取并覆盖每台实例的 7 个集控文件、还原与推送、查审计与上传、**考前巡检**、控制面操作审计；「设置 → MCP 接入」直接给出可粘贴的客户端配置；`npx tsx tools/mcp-smoke.ts --with-stdio` 一键自测 | 把集控平台变成 AI 可调用的工具集，MCode / Claude Desktop / Cursor 等 AI 客户端接入即用；传统集控以人工控制台为主，没有这类开放接口 |
+| **③ 内置 MCP 服务器，AI 可直接管理集控** | `POST /api/v1/mcp`（Streamable HTTP + stdio 桥接），19 个工具：查终端、发通知/命令（写操作需二次确认）、读取并覆盖每台实例的 7 个集控文件、还原与推送、查审计与上传、**读取运行日志快照**、**考前巡检**、控制面操作审计；「设置 → MCP 接入」直接给出可粘贴的客户端配置；`npx tsx tools/mcp-smoke.ts --with-stdio` 一键自测 | 把集控平台变成 AI 可调用的工具集，MCode / Claude Desktop / Cursor 等 AI 客户端接入即用；传统集控以人工控制台为主，没有这类开放接口 |
 
 > 上表列出的是 Archipelago 仓库内可验证的事实及其带来的定位差异。
 
 ## 能力一览
 
-- **MCP 服务器（面向 AI）**：内置 Model Context Protocol 服务器（Streamable HTTP + stdio 桥接），18 个工具，AI 客户端可直接查询终端、下发通知/命令、读写每台实例的集控文件；**写操作走二次确认令牌 + 全量操作审计**，另有 `pre_exam_inspection` 考前巡检工作流（详见 [docs/MCP.md](docs/MCP.md)）
+- **MCP 服务器（面向 AI）**：内置 Model Context Protocol 服务器（Streamable HTTP + stdio 桥接），19 个工具，AI 客户端可直接查询终端、下发通知/命令、读写每台实例的集控文件、读取运行日志快照；**写操作走二次确认令牌 + 全量操作审计**，另有 `pre_exam_inspection` 考前巡检工作流（详见 [docs/MCP.md](docs/MCP.md)）
+- **运行日志快照**：实例详情一键「拉取运行日志」（`GetClientConfig` → `Logs`），客户端回传后在「客户端上传」里解析成结构化条目（时间 / 级别 / 来源 / 消息），支持级别过滤与关键字搜索；MCP `get_instance_logs` 可直接读取，AI 排障不用再盯原始 JSON
+- **账号安全与成员协作**：TOTP 两步验证（含 10 枚一次性恢复码）、成员邀请链接（带角色与有效期自助注册）、按角色发放的 API Key（`ak_` 前缀，只存哈希，支持轮换 / 停用 / 过期，REST 与 MCP 通用）
 - **客户端模拟器**：复刻真实客户端的注册 → 拉取清单/文件 → PGP 握手 → 命令流 → 上传 → 审计全流程（[apps/server/tools/sim-client.ts](apps/server/tools/sim-client.ts)）
 - **官方 proto 原样入库**：`apps/server/src/proto/Protobuf/**`，30 个文件逐文件拷贝，见上方护城河 ①
 - **实例管理**：预登记、分组、在线状态、会话、MAC 校验、生效对象一览
@@ -65,6 +67,7 @@
 | **环境变量校验** | 启动即校验（`zod`），`NODE_ENV=production` 下拒绝默认 `JWT_SECRET` 与默认管理员密码，避免带病上线 |
 | **写操作二次确认** | MCP 所有写工具必须先拿 `confirmToken`（HMAC 绑定工具 + 身份 + 参数 + 3 分钟）再调用才执行；身份或参数被改动令牌立即失效 |
 | **全量操作审计** | `operation_logs` 表记录每一次写操作的发起者、角色、动作、参数摘要与结果（待确认 / 被拒 / 成功 / 失败）；`GET /api/v1/operation-logs`（仅管理员）或 MCP `list_operation_logs` 可查 |
+| **账号安全** | TOTP 两步验证（RFC 6238，兼容 Google Authenticator 等，带 10 枚一次性恢复码）；成员邀请链接（角色 + 有效期，使用一次即失效）；API Key（`ak_` 前缀、只存 SHA-256 哈希、可设过期与轮换） |
 
 
 ## 技术栈
@@ -164,7 +167,7 @@ npx tsx tools/sim-client.ts --client-id sim-101 --duration 120
 - 只支持 stdio 的客户端可用仓库内桥接：`apps/server/tools/mcp-stdio.ts`
 - 「设置 → MCP 接入」卡片会直接给出端点、令牌、工具清单与可粘贴的客户端配置 JSON
 
-18 个工具：`get_console_overview`、`list_instances`、`get_instance`、`list_groups`、`get_management_files`、`list_profiles`、`list_distribution_sets`、`list_commands`、`list_audits`、`list_uploads`、`get_upload`、`pre_exam_inspection`、`list_operation_logs`（只读）；`send_notification`、`send_command`、`update_management_file`、`reset_management_file`、`push_management_files`（写，需要 admin/teacher，且必须二次确认）。
+19 个工具：`get_console_overview`、`list_instances`、`get_instance`、`list_groups`、`get_management_files`、`list_profiles`、`list_distribution_sets`、`list_commands`、`list_audits`、`list_uploads`、`get_upload`、`get_instance_logs`、`pre_exam_inspection`、`list_operation_logs`（只读）；`send_notification`、`send_command`、`update_management_file`、`reset_management_file`、`push_management_files`（写，需要 admin/teacher，且必须二次确认）。
 
 **写操作二次确认**：不带 `confirmToken` 的首次调用只返回令牌、不执行；令牌 HMAC 绑定「工具 + 调用身份 + 参数摘要 + 3 分钟有效期」，带令牌且参数一致才会真正执行。每一次写操作（待确认 / 被拒 / 成功 / 失败）都会写入 `operation_logs`，可用 `list_operation_logs` 或 `GET /api/v1/operation-logs`（仅管理员）查询。
 
@@ -187,13 +190,14 @@ npx tsx tools/sim-client.ts --client-id sim-101 --duration 120
 
 | 验证项 | 结果 |
 | --- | --- |
-| `npm test`（Vitest 单元测试：二次确认令牌 / 环境校验） | 11 项通过 |
+| `npm test`（Vitest：二次确认令牌 / 环境校验 / TOTP（RFC 6238 向量）/ 日志快照解析 / API Key 工具） | 26 项通过 |
 | `npm run typecheck`（前后端） | 通过 |
 | `npm run build`（shared / server / web） | 通过 |
 | 全部 REST 接口冒烟（登录、实例、分组、档案 CRUD 与导入、分发 CRUD 与版本递增、命令、审计、上传、用户、设置、模板） | 通过 |
 | 集控文件 UI 端到端：编辑策略 → 保存为实例覆盖 → 客户端接口版本 +1 且内容生效 → 还原 | 通过（`scripts/test_mgmt_files_ui.py`） |
 | 客户端模拟器：注册 → 清单与 7 个文件（含 `default-settings`）→ PGP 握手 → 命令流 → 通知 / 获取配置 / 上传 / 审计 | 通过 |
-| MCP 服务器：`npx tsx tools/mcp-smoke.ts --with-stdio`（未认证 401、GET 405、16 个工具、读写工具、JWT/角色限制、stdio 桥接） | 全部通过（`MCP_SMOKE_OK`） |
+| MCP 服务器：`npx tsx tools/mcp-smoke.ts --with-stdio`（未认证 401、GET 405、19 个工具、读写工具、JWT/角色限制、stdio 桥接） | 全部通过（`MCP_SMOKE_OK`） |
+| 账号安全与成员联动：`npx tsx tools/security-smoke.ts`（2FA 绑定 → 质询 → 动态口令/恢复码登录 → 停用；邀请链接注册与一次性失效；API Key 创建 → REST/MCP 认证 → 轮换 → 停用） | 全部通过（`SECURITY_SMOKE_OK`） |
 | Excel 表格导入：`npx tsx tools/excel-smoke.ts`（模板生成、三表解析与校验报错、预览不落库、正式写入与引用解析、二次导入按范围更新、非法输入） | 全部通过（`EXCEL_SMOKE_OK`） |
 | 界面截图（登录、仪表盘、实例、分组、档案、分发、集控文件、命令、审计、上传、用户、设置含 MCP 卡片、在线状态、实例详情、上传详情） | 见 `screenshots/`，控制台无报错 |
 
@@ -216,6 +220,14 @@ cd apps/server && npx tsx tools/excel-smoke.ts             # Excel 导入服务�
 - [docs/EXCEL.md](docs/EXCEL.md)：Excel 表格导入规范（工作表、列定义、校验规则、接口）
 - [docs/DESIGN.md](docs/DESIGN.md)：Material 3 Expressive 设计规范与组件约定
 - [LICENSE](LICENSE)：MIT 开源许可证
+
+## 声明
+
+本项目（Archipelago · 群岛集控）是独立开发的第三方开源项目，**与 ClassIsland 及其维护组（ClassIsland 组织与项目维护者）没有任何隶属、合作、赞助或官方关联**。
+
+- ClassIsland 是其对应权利人的项目与名称；本项目只是兼容 ClassIsland 客户端所用 Cyrene MSP 协议（`2.0.0.0`）的集控服务端实现，协议定义取自官方公开仓库，用于互操作与学习。
+- 本项目的功能、发布与言论均由本项目作者负责，不代表 ClassIsland 官方立场；问题反馈请提交到本项目仓库，而非 ClassIsland 官方渠道。
+- 本项目以 MIT 许可开源，与 ClassIsland 的许可无关；使用、部署与分发请自行评估合规性。
 
 ## 许可证
 
