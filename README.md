@@ -66,7 +66,7 @@
 | **测试** | `npm test`（Vitest）：二次确认令牌（签发/参数绑定/身份绑定/过期/篡改）、环境变量校验（端口、布尔值、生产环境默认密钥拦截） |
 | **环境变量校验** | 启动即校验（`zod`），`NODE_ENV=production` 下拒绝默认 `JWT_SECRET` 与默认管理员密码，避免带病上线 |
 | **写操作二次确认** | MCP 所有写工具必须先拿 `confirmToken`（HMAC 绑定工具 + 身份 + 参数 + 3 分钟）再调用才执行；身份或参数被改动令牌立即失效 |
-| **全量操作审计** | `operation_logs` 表记录每一次写操作的发起者、角色、动作、参数摘要与结果（待确认 / 被拒 / 成功 / 失败）；`GET /api/v1/operation-logs`（仅管理员）或 MCP `list_operation_logs` 可查 |
+| **全量操作审计** | `operation_logs` 表记录每一次写操作的发起者、角色、动作、参数摘要与结果（待确认 / 被拒 / 成功 / 失败）：REST 的实例、分组、档案（含 Excel 导入）、分发、集控文件、命令、上传、用户、设置、API Key、邀请等全部 POST/PUT/PATCH/DELETE 由全局拦截器记录（口令/令牌字段自动脱敏），MCP 写工具按工具记录（含二次确认与参数摘要）；`GET /api/v1/operation-logs`（仅管理员）或 MCP `list_operation_logs` 可查 |
 | **账号安全** | TOTP 两步验证（RFC 6238，兼容 Google Authenticator 等，带 10 枚一次性恢复码）；成员邀请链接（角色 + 有效期，使用一次即失效）；API Key（`ak_` 前缀、只存 SHA-256 哈希、可设过期与轮换） |
 
 
@@ -179,21 +179,21 @@ npx tsx tools/sim-client.ts --client-id sim-101 --duration 120
 
 ## 协议与实现要点
 
-- gRPC 使用原生 `@grpc/grpc-js` server 注册 5 个 service：`Handshake`、`ClientRegister`、`ClientCommandDeliver`（双向流）、`ConfigUpload`、`Audit`；所有调用校验 metadata：`cuid`、`protocol_name`、`protocol_version`、`session`。
+- gRPC 使用原生 `@grpc/grpc-js` server 注册 5 个 service：`Handshake`、`ClientRegister`、`ClientCommandDeliver`（双向流）、`ConfigUpload`、`Audit`。所有调用都强制校验协议 metadata：`protocol_name` 必须为 `Cyrene_MSP`、`protocol_version` 必须为 `2.0.0.0`，不匹配直接拒绝（不再只打日志）。握手要求实例已登记 MAC 且与请求的 `ClientMac` 一致（空 MAC 不再放行）；`UnRegister` / `UploadConfig` / `LogEvent` / `ListenCommand` 必须携带与 `cuid` 匹配的有效会话 `session`，`UnRegister` 还会再次复核 MAC，只有有效会话 + MAC 一致才能注销。
 - 握手：客户端用服务端 PGP 公钥（RSA 4096）加密挑战令牌 → `BeginHandshake` 解密回传并返回公钥 → 客户端比对后 `CompleteHandshake` → 服务端签发 `SessionId`。服务端密钥保存在 `app_settings`，可在「设置」页重新生成。
 - 命令类型：`Ping=10` / `Pong=11` / `RestartApp=101` / `SendNotification=102` / `DataUpdated=103` / `GetClientConfig=104`；客户端每 10 秒 Ping，服务端回 Pong，并通过同一双向流推送命令。
 - 版本语义：每个实例每个数据源独立版本号（`instance_versions`）。客户端只在清单 Version 大于本地版本时重新拉取；因此**新实例注册/预登记时会把 7 个数据源初始化为 1**，编辑档案、分发集合、覆盖文件、修改模板都会触发相应实例的版本递增。
 - 清单中的地址使用 `{host}/api/v1/client/{cuid}/<path>` 模板，与官方服务端一致，由客户端用自身配置的 host 替换。
-- 时间点同时输出 `StartTime`/`EndTime`（`"HH:mm:ss"`）与旧版兼容字段 `StartSecond`/`EndSecond`。
+- 时间点同时输出 `StartTime`/`EndTime`（`"HH:mm:ss"`）与旧版兼容字段 `StartSecond`/`EndSecond`（ISO 日期时间字符串，如 `2024-01-01T08:00:00`）。
 
 ## 验证记录
 
 | 验证项 | 结果 |
 | --- | --- |
-| `npm test`（Vitest：二次确认令牌 / 环境校验 / TOTP（RFC 6238 向量）/ 日志快照解析 / API Key 工具） | 26 项通过 |
+| `npm test`（Vitest：二次确认令牌 / 环境校验（含端口边界）/ TOTP（RFC 6238 向量）/ 日志快照解析 / API Key 工具 / gRPC 鉴权工具（MAC 与协议 metadata）/ 操作审计脱敏） | 31 项通过 |
 | `npm run typecheck`（前后端） | 通过 |
 | `npm run build`（shared / server / web） | 通过 |
-| 全部 REST 接口冒烟（登录、实例、分组、档案 CRUD 与导入、分发 CRUD 与版本递增、命令、审计、上传、用户、设置、模板） | 通过 |
+| 全部 REST 接口冒烟（登录、实例、分组、档案 CRUD 与导入、分发 CRUD 与版本递增、命令、审计、上传、用户、设置、模板） | 通过（v1.2.0 发布前手工验证；本次修复新增的行为由 CI 的类型检查 / 构建 / 单元测试覆盖） |
 | 集控文件 UI 端到端：编辑策略 → 保存为实例覆盖 → 客户端接口版本 +1 且内容生效 → 还原 | 通过（`scripts/test_mgmt_files_ui.py`） |
 | 客户端模拟器：注册 → 清单与 7 个文件（含 `default-settings`）→ PGP 握手 → 命令流 → 通知 / 获取配置 / 上传 / 审计 | 通过 |
 | MCP 服务器：`npx tsx tools/mcp-smoke.ts --with-stdio`（未认证 401、GET 405、19 个工具、读写工具、JWT/角色限制、stdio 桥接） | 全部通过（`MCP_SMOKE_OK`） |

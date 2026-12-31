@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from './config/config.module';
 import { AppConfigService } from './config/app-config.service';
@@ -43,6 +43,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ManagementFilesModule } from './modules/management-files/management-files.module';
 import { McpModule } from './modules/mcp/mcp.module';
 import { OperationLogsModule } from './modules/operation-logs/operation-logs.module';
+import { OperationLogsInterceptor } from './modules/operation-logs/operation-logs.interceptor';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { GrpcModule } from './modules/grpc/grpc.module';
@@ -116,6 +117,7 @@ const ENTITIES = [
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_INTERCEPTOR, useClass: OperationLogsInterceptor },
   ],
 })
 export class AppModule {}

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-const portString = z.string().regex(/^\d{1,5}$/, '必须是 1-65535 的整数');
+const portString = z
+  .string()
+  .regex(/^\d{1,5}$/, '必须是 1-65535 的整数')
+  .refine((value) => {
+    const port = Number(value);
+    return port >= 1 && port <= 65535;
+  }, '必须是 1-65535 的整数');
 
 const EnvSchema = z
   .object({
