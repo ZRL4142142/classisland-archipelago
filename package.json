@@ -1,6 +1,6 @@
 {
   "name": "classisland-archipelago",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "license": "MIT",
   "description": "Archipelago 群岛集控（Cyrene MSP 2.0 协议）— NestJS + React + Vite + Tailwind + Material 3 Expressive",
