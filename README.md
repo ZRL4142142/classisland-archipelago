@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.jpg" width="96" height="96" alt="Archipelago 图标" /></p>
+
 # Archipelago · 群岛集控
 
 > ClassIsland 集控平台 —— 让全校每一块教室大屏，都听你指挥
